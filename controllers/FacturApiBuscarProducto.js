@@ -1,24 +1,19 @@
 const facturapi = require('../services/facturapi');
+const { datosVista, responderError, texto } = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
-    
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
-    }
-
+module.exports = async (req, res) => {
     try {
-        const q = req.body.NombreABuscar;
-
-                const searchResult = await facturapi.products.list({
-                  q: q,
-                  limit: 100
-                });
-        res.render('FacturApiProductos', { searchResult,roles: role, loggedIn: logged, });
+        const searchResult = await facturapi.products.list({
+            q: texto(req.body.NombreABuscar),
+            limit: 100,
+        });
+        return res.render('FacturApiProductos', { ...datosVista(req), searchResult });
     } catch (error) {
-        console.error('Error:', error);
-        res.status(500).send('Error interno del servidor');
-    } 
-}
+        return responderError(
+            res,
+            error,
+            '/FacturApiProductos',
+            'No se pudo buscar el producto'
+        );
+    }
+};

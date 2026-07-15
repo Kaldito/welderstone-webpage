@@ -1,25 +1,24 @@
 const facturapi = require('../services/facturapi');
-const fs = require('fs');
+const {
+    enviarStream,
+    requerido,
+    responderError,
+} = require('../services/facturapiHelpers');
 
 module.exports = async (req, res) => {
     try {
-        const facturaID = req.params.id;
-        console.log(facturaID);
-
-        // Download the PDF stream
-        const pdfStream = await facturapi.invoices.downloadPdf(facturaID);
-        console.log(pdfStream)
-
-        // Set the content type and attachment headers for the response
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename=factura.pdf`);
-
-        // Pipe the PDF stream to the response
-        pdfStream.pipe(res);
-
-        console.log("Factura descargada");
+        const facturaId = requerido(req.params.id, 'La factura');
+        const pdfStream = await facturapi.invoices.downloadPdf(facturaId);
+        return enviarStream(res, pdfStream, {
+            tipo: 'application/pdf',
+            nombre: `factura-${facturaId}.pdf`,
+        });
     } catch (error) {
-        console.error('Error:', error);
-        res.status(500).send('Error interno del servidor');
+        return responderError(
+            res,
+            error,
+            '/FacturApiFactura',
+            'No se pudo descargar la factura'
+        );
     }
 };

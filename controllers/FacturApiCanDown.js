@@ -1,23 +1,26 @@
 const facturapi = require('../services/facturapi');
+const {
+    enviarStream,
+    requerido,
+    responderError,
+} = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
-
-try {
-
-// Acuse de factura cancelada pdf
-const pdfStream = await facturapi.invoices.downloadCancellationReceiptPdf(req.body.facturaID);
-
-
-        // Set the content type and attachment headers for the response
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename=factura.pdf`);
-
-        // Pipe the PDF stream to the response
-        pdfStream.pipe(res);
-
-}catch(error){
-    console.log(error)
-    res.status(500).send('Error interno del servidor');
-}
-
-}
+module.exports = async (req, res) => {
+    try {
+        const facturaId = requerido(req.body.facturaID, 'La factura');
+        const xmlStream = await facturapi.invoices.downloadCancellationReceiptXml(
+            facturaId
+        );
+        return enviarStream(res, xmlStream, {
+            tipo: 'application/xml',
+            nombre: `acuse-cancelacion-${facturaId}.xml`,
+        });
+    } catch (error) {
+        return responderError(
+            res,
+            error,
+            '/FacturApiFactura',
+            'No se pudo descargar el acuse de cancelación'
+        );
+    }
+};

@@ -1,43 +1,27 @@
 const User = require('../models/User.js');
+const { datosVista } = require('../services/facturapiHelpers');
+
+function pagina(value) {
+    const numero = Number.parseInt(value, 10);
+    return Number.isInteger(numero) && numero > 0 ? numero : 1;
+}
 
 module.exports = async (req, res) => {
-    const page = req.query.page;
-
-    let role = 'viewer';
-    let logged = false;
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
-    }
-    if (
-        role == 'admin'
-    ) {
-    if (page === undefined) {
-        const usuarios = await User.paginate({}, { page: 1, limit: 30 });
-        const FiltroPaginado = false;
-        const Filtro = 'ninguno';
-        res.render('PanelUsuarios', {
+    try {
+        const usuarios = await User.paginate(
+            {},
+            { page: pagina(req.query.page), limit: 30 }
+        );
+        return res.render('PanelUsuarios', {
+            ...datosVista(req),
             usuarios,
-            roles: role,
-            loggedIn: logged,
-            FiltroPaginado,
-            Filtro,
+            FiltroPaginado: false,
+            Filtro: 'ninguno',
         });
-    } else if (page != undefined) {
-        const usuarios = await User.paginate({}, { page, limit: 30 });
-        const FiltroPaginado = false;
-        const Filtro = 'ninguno';
-        res.render('PanelUsuarios', {
-            usuarios,
-            roles: role,
-            loggedIn: logged,
-            FiltroPaginado,
-            Filtro,
-        });
+    } catch (error) {
+        console.error('No se pudo cargar el panel de usuarios:', error);
+        return res.status(500).send('No se pudo cargar el panel de usuarios');
     }
-
-    }else{
-        res.redirect('/')
-    }
-    
 };
+
+module.exports.pagina = pagina;

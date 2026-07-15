@@ -52,7 +52,7 @@
         <form method="post" action="/FiltrosUsuarios2" >
             <select name="Tipo" id="FiltroHistorial2" class="BusquedaSelect">
                 <option value="Nombre" selected>Nombre de usuario</option>
-                <option value="Id" selected>Id del usuario</option>
+                <option value="Id">Id del usuario</option>
 
             </select>
             <input type="text" name="busqueda" class="busquedaInput" placeholder="Inserte los datos que desea filtrar">
@@ -149,7 +149,7 @@
                                 <option value="Ventas" >Ventas</option>
                                 <option value="Proyectos" >Proyectos </option>
                                 <option value="Cotizacion" >Cotización </option>
-                                <option value="costumer"Selected>Comprador </option>
+                                <option value="costumer" Selected>Comprador </option>
                                 <option value="contador">Contador </option>
 
     
@@ -169,7 +169,7 @@
                                   <% } %> 
 
                             </select>
-                            <input type="hidden" value="<%= usuarios.docs[a].googleId%>" name="UsuarioId">
+                            <input type="hidden" value="<%= usuarios.docs[a]._id%>" name="UsuarioId">
                             <button type="submit" class="btn btn-outline-danger">Asignar Rol</button>
 
 </form>

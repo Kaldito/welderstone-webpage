@@ -1,30 +1,16 @@
-
 const facturapi = require('../services/facturapi');
+const { datosVista, responderError } = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
-
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
-    }
+module.exports = async (req, res) => {
     try {
-
-        // Crea un cliente
-        const searchResult = await facturapi.customers.list({
-            q: '',
-
-            limit: 100,
-            //page: pageCliente
-          });
-        // Envía una respuesta al cliente
-        res.render('FacturApiClientes',{roles: role, loggedIn: logged,searchResult})
-        //console.log(searchResult);
+        const searchResult = await facturapi.customers.list({ q: '', limit: 100 });
+        return res.render('FacturApiClientes', { ...datosVista(req), searchResult });
     } catch (error) {
-        console.error('Error:', error);
-        res.status(500).send('Error interno del servidor');
-    } 
-
-    //res.render('FacturApiClientes',{roles: role, loggedIn: logged})
-}
+        return responderError(
+            res,
+            error,
+            '/FacturaApi',
+            'No se pudo cargar la lista de clientes de FacturAPI'
+        );
+    }
+};

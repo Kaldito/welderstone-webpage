@@ -1,154 +1,146 @@
-var express = require ('express');
-var router =express.Router();
+const express = require('express');
+const router = express.Router();
 
 const facturapi = require('../services/facturapi');
+const {
+    ErrorValidacion,
+    datosVista,
+    numero,
+    requerido,
+    responderConAlerta,
+    responderError,
+    texto,
+} = require('../services/facturapiHelpers');
 
-router.get('/Retenciones',async (req,res,next)=>{
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
+function enteroEnRango(value, campo, minimo, maximo) {
+    const resultado = numero(value, campo, { obligatorio: true });
+    if (!Number.isInteger(resultado) || resultado < minimo || resultado > maximo) {
+        throw new ErrorValidacion(`${campo} debe estar entre ${minimo} y ${maximo}`);
+    }
+    return resultado;
+}
+
+function agregarSiExiste(objeto, campo, valor) {
+    if (valor !== undefined && valor !== '') objeto[campo] = valor;
+}
+
+function crearDatosRetencion(body) {
+    const impRetenido = {
+        monto_ret: numero(body.monto_ret, 'El monto retenido', {
+            obligatorio: true,
+            minimo: 0,
+        }),
+        tipo_pago_ret: requerido(body.tipo_pago_ret, 'El tipo de pago retenido'),
+        impuesto: requerido(body.impuesto, 'El impuesto retenido'),
+    };
+    agregarSiExiste(
+        impRetenido,
+        'base_ret',
+        numero(body.base_ret, 'La base retenida', { minimo: 0 })
+    );
+
+    const totales = {
+        monto_tot_operacion: numero(
+            body.monto_tot_operacion,
+            'El monto total de la operación',
+            { obligatorio: true, minimo: 0 }
+        ),
+        monto_tot_exent: numero(body.monto_tot_exent, 'El monto total exento', {
+            obligatorio: true,
+            minimo: 0,
+        }),
+        imp_retenidos: [impRetenido],
+    };
+    agregarSiExiste(
+        totales,
+        'monto_tot_grav',
+        numero(body.monto_tot_grav, 'El monto total gravado', { minimo: 0 })
+    );
+    agregarSiExiste(
+        totales,
+        'monto_tot_ret',
+        numero(body.monto_tot_ret, 'El monto total retenido', { minimo: 0 })
+    );
+
+    const datos = {
+        customer: requerido(body.idCustomer, 'El cliente'),
+        cve_retenc: requerido(body.cve_retenc, 'La clave de retención'),
+        periodo: {
+            mes_ini: enteroEnRango(body.mes_ini, 'El mes inicial', 1, 12),
+            mes_fin: enteroEnRango(body.mes_fin, 'El mes final', 1, 12),
+            ejerc: enteroEnRango(body.ejerc, 'El ejercicio', 2000, 2100),
+        },
+        totales,
+    };
+
+    if (datos.periodo.mes_fin < datos.periodo.mes_ini) {
+        throw new ErrorValidacion('El mes final no puede ser menor al mes inicial');
     }
 
-try {
-
-    const clientes = await facturapi.customers.list({
-        q: '',
-
-        limit: 100,
-        //page: pageCliente
-      });
-      //legal_name,email
-      const retentionSearch = await facturapi.retentions.list({
-        limit: 100});
-      console.log(retentionSearch)
-
-      for (j=0; j<clientes.data.length; j++){
-      for (i=0; i<retentionSearch.data.length; i++){
-
-        if(retentionSearch.data[i].customer===clientes.data[j].id){
-          retentionSearch.data[i].legal_name = clientes.data[j].legal_name
-          retentionSearch.data[i].email = clientes.data[j].email
-
-
-        }
-      }
+    const opcionales = [
+        ['fecha_exp', 'fecha_exp'],
+        ['desc_retenc', 'desc_retenc'],
+        ['folio_int', 'folio_int'],
+        ['external_id', 'external_id'],
+        ['idempotency_key', 'idempotency_key'],
+    ];
+    for (const [destino, origen] of opcionales) {
+        agregarSiExiste(datos, destino, texto(body[origen]));
     }
+    return datos;
+}
 
-      //console.log(clientes)
-    res.render('Retenciones',{roles: role, loggedIn: logged,clientes,retentionSearch})
-
-        } catch (error) {
-            console.error('Error:', error);
-            res.status(500).send('Error interno del servidor');
-        }
-});
-
-router.post('/CrearRetencion',async(req,res, next)=>{
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
-    }
-    const {
-        
-            idCustomer,
-            cve_retenc,
-            mes_ini,
-            mes_fin,
-            ejerc,
-            monto_tot_operacion,
-            monto_tot_exent,
-            monto_ret,
-            tipo_pago_ret,
-            base_ret,
-            impuesto,
-            monto_tot_grav,
-            monto_tot_ret,
-            fecha_exp,
-            desc_retenc,
-            folio_int,
-            external_id,
-            idempotency_key
-  } = req.body;
-const customer = await facturapi.customers.retrieve(idCustomer);
-//console.log(req.body)
-//console.log(customer)
+router.get('/Retenciones', async (req, res) => {
     try {
+        const [clientes, retentionSearch] = await Promise.all([
+            facturapi.customers.list({ q: '', limit: 100 }),
+            facturapi.retentions.list({ limit: 100 }),
+        ]);
+        const clientesPorId = new Map(
+            (clientes.data || []).map((cliente) => [cliente.id, cliente])
+        );
 
-        const retention = await facturapi.retentions.create({
-            customer:{
-               //id:idCustomer,
-               legal_name:customer.legal_name,
-               tax_id:customer.tax_id,
-               tax_system:customer.tax_system,
-               address:customer.address,
-               email:customer.email,
-               phone:customer.phone
-            },
-            cve_retenc: cve_retenc,
-            periodo: {
-              mes_ini: mes_ini,
-              mes_fin: mes_fin,
-              ejerc: ejerc
-            },
-            totales: {
-              monto_tot_operacion: monto_tot_operacion,
-              monto_tot_exent: monto_tot_exent,
-              imp_retenidos: [
-                {
-                  monto_ret:monto_ret,
-                  tipo_pago_ret:tipo_pago_ret,
-                  base_ret: base_ret,
-                  impuesto: impuesto
-                },
+        for (const retention of retentionSearch.data || []) {
+            const cliente =
+                typeof retention.customer === 'string'
+                    ? clientesPorId.get(retention.customer)
+                    : retention.customer;
+            retention.legal_name = cliente?.legal_name || '';
+            retention.email = cliente?.email || '';
+        }
 
-              ],
-              
-              //monto_tot_grav: Number(monto_tot_grav),
-              //monto_tot_ret:monto_tot_ret
-              
-            },
-            fecha_exp:fecha_exp,
-            desc_retenc:desc_retenc,
-            folio_int:folio_int,
-            external_id:external_id,
-            idempotency_key:idempotency_key
-          });
-       
-          res.send(`<script>alert("Retención creada correctamente"); window.location.href="/Retenciones/Retenciones";</script>`);
-    
-            } catch (error) {
-                console.error('Error:', error);
-                res.status(500).send('Error interno del servidor');
-            }
-})
-
-router.get('/popup9/:id', async (req, res) => {
-
-  const id = req.params.id;
-  console.log(id)
-  const retentionSearch = await facturapi.retentions.list({
-    q: id,
-
-  });
-  console.log(retentionSearch)
-  let role = 'viewer';
-  let logged = false;
-  if (req.session?.passport?.user != undefined) {
-      role = req.session.passport.user.role;
-      logged = true;
-  }
-
-  const content = `This is popup ${id}`;
-  res.render('popup9', {
-
-      roles: role,
-      loggedIn: logged,
-      id
-      
-  });
+        return res.render('Retenciones', {
+            ...datosVista(req),
+            clientes,
+            retentionSearch,
+        });
+    } catch (error) {
+        return responderError(
+            res,
+            error,
+            '/FacturaApi',
+            'No se pudo cargar la lista de retenciones'
+        );
+    }
 });
+
+router.post('/CrearRetencion', async (req, res) => {
+    try {
+        await facturapi.retentions.create(crearDatosRetencion(req.body));
+        return responderConAlerta(
+            res,
+            'Retención creada correctamente',
+            '/Retenciones/Retenciones'
+        );
+    } catch (error) {
+        return responderError(
+            res,
+            error,
+            '/Retenciones/Retenciones',
+            'No se pudo crear la retención'
+        );
+    }
+});
+
 module.exports = router;
+module.exports.crearDatosRetencion = crearDatosRetencion;

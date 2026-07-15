@@ -1,19 +1,26 @@
-
 const facturapi = require('../services/facturapi');
+const {
+    requerido,
+    responderConAlerta,
+    responderError,
+} = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
+module.exports = async (req, res) => {
     try {
-        const idCustomer  = req.params.id;
-
-        const removedCustomer = await facturapi.customers.del(idCustomer);
-        // Envía una respuesta al cliente
-        res.send(`<script>alert("Cliente ${removedCustomer.legal_name} eliminado."); window.location.href='/FacturApiClientes';</script>`);
-
-
-        //console.log(removedCustomer);
+        const customerId = requerido(req.params.id, 'El cliente');
+        const customer = await facturapi.customers.del(customerId);
+        const nombre = customer?.legal_name ? ` ${customer.legal_name}` : '';
+        return responderConAlerta(
+            res,
+            `Cliente${nombre} eliminado`,
+            '/FacturApiClientes'
+        );
     } catch (error) {
-        console.error('Error:', error);
-        res.send(`<script>alert("Error al eliminar cliente."); window.location.href='/FacturApiClientes';</script>`);
-
+        return responderError(
+            res,
+            error,
+            '/FacturApiClientes',
+            'No se pudo eliminar el cliente'
+        );
     }
-}
+};

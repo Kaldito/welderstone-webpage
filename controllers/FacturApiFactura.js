@@ -1,33 +1,33 @@
-
 const facturapi = require('../services/facturapi');
+const { datosVista, responderError } = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
-    }
-    try {
-
-        // Todas las facturas de la organización
-        const invoiceSearch = await facturapi.invoices.list();
-        const clientes = await facturapi.customers.list({
-            q: '',
-
-            limit: 100,
-            //page: pageCliente
-          });
-          const productos = await facturapi.products.list({
-            q: ' ',
-            limit: 100
-          });
-
-//console.log(invoiceSearch.data[0].customer)
-                res.render('FacturApiFactura',{roles: role, loggedIn: logged,invoiceSearch,clientes,productos})
-         
-            } catch (error) {
-                console.error('Error:', error);
-                res.status(500).send('Error interno del servidor');
-            }
+async function cargarCatalogos() {
+    return Promise.all([
+        facturapi.customers.list({ q: '', limit: 100 }),
+        facturapi.products.list({ q: '', limit: 100 }),
+    ]);
 }
+
+module.exports = async (req, res) => {
+    try {
+        const [invoiceSearch, [clientes, productos]] = await Promise.all([
+            facturapi.invoices.list({ limit: 100 }),
+            cargarCatalogos(),
+        ]);
+        return res.render('FacturApiFactura', {
+            ...datosVista(req),
+            invoiceSearch,
+            clientes,
+            productos,
+        });
+    } catch (error) {
+        return responderError(
+            res,
+            error,
+            '/FacturaApi',
+            'No se pudo cargar la lista de facturas de FacturAPI'
+        );
+    }
+};
+
+module.exports.cargarCatalogos = cargarCatalogos;

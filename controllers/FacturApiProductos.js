@@ -1,25 +1,16 @@
 const facturapi = require('../services/facturapi');
+const { datosVista, responderError } = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
-        
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
-    }
+module.exports = async (req, res) => {
     try {
- 
-
-                const searchResult = await facturapi.products.list({
-                  q: ' ',
-                  limit: 100
-                });
-        // Envía una respuesta al cliente
-        res.render('FacturApiProductos',{roles: role, loggedIn: logged,searchResult})
-
+        const searchResult = await facturapi.products.list({ q: '', limit: 100 });
+        return res.render('FacturApiProductos', { ...datosVista(req), searchResult });
     } catch (error) {
-        console.error('Error:', error);
-        res.status(500).send('Error interno del servidor');
-    } 
-}
+        return responderError(
+            res,
+            error,
+            '/FacturaApi',
+            'No se pudo cargar la lista de productos de FacturAPI'
+        );
+    }
+};

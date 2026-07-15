@@ -1,29 +1,19 @@
-
 const facturapi = require('../services/facturapi');
+const { datosVista, responderError, texto } = require('../services/facturapiHelpers');
 
-module.exports = async (req,res) => {
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
-    }
+module.exports = async (req, res) => {
     try {
-const NombreABuscar = req.body.NombreABuscar
-        // Crea un cliente
         const searchResult = await facturapi.customers.list({
-            q: NombreABuscar,
-
+            q: texto(req.body.NombreABuscar),
             limit: 100,
-            //page: pageCliente
-          });
-        // Envía una respuesta al cliente
-        console.log("ejecutate")
-        res.render('FacturApiClientes',{roles: role, loggedIn: logged,searchResult})
-        //console.log(searchResult);
+        });
+        return res.render('FacturApiClientes', { ...datosVista(req), searchResult });
     } catch (error) {
-        console.error('Error:', error);
-        res.status(500).send('Error interno del servidor');
-    } 
-
-}
+        return responderError(
+            res,
+            error,
+            '/FacturApiClientes',
+            'No se pudo buscar el cliente'
+        );
+    }
+};

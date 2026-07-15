@@ -96,7 +96,7 @@
                                 <br>
                                 <div class="form-floating">
 
-                                <input class="form-control" type="number" id="folio_number" name="folio_number" placeholder=" " required>
+                                <input class="form-control" type="number" min="1" step="1" id="folio_number" name="folio_number" placeholder=" " required>
                                 <label for="folio_number">Número de Folio:</label>
 
                             </div>
@@ -114,7 +114,7 @@
 
                             <div class="form-floating">
 
-                                <input class="form-control" type="number" id="quantity" name="quantity" placeholder=" " required>
+                                <input class="form-control" type="number" min="0.000001" step="any" id="quantity" name="quantity" placeholder=" " required>
                                 <label for="quantity">Cantidad:</label>
 
                             </div>
@@ -171,10 +171,8 @@
                                 <th></th>
 
                             </tr>
-                            <tr>
-                            
-
                         <% invoiceSearch.data.forEach(function(invoice) { %>
+                            <tr>
                             <td><%= invoice.items[0].product.description %></td>
                             <td><%= invoice.items[0].product.price %></td>
                             <td><%= invoice.payment_form %></td>
@@ -182,11 +180,13 @@
                             <td><%= new Date(invoice.expires_at).toLocaleDateString() %></td>
                             
                             <td>   
-                                <a href="/Recibos/CancelarRecibo/<%= invoice.id%>">
-                                    <button type="button" class="btn btn-dark w-80 trash-button">
+                                <% if (invoice.status === 'open') { %>
+                                <form action="/Recibos/CancelarRecibo/<%= invoice.id%>" method="POST">
+                                    <button type="submit" class="btn btn-dark w-80 trash-button">
                                         <i class="fa-solid fa-trash"></i> 
                                     </button>
-                                </a>
+                                </form>
+                                <% } %>
                     
                             <a href="/Recibos/DescargarRecibo/<%= invoice.id%>">
                                 <button type="button" class="btn btn-dark w-80 trash-button">
@@ -194,13 +194,13 @@
                                 </button>
                             </a>
                             
-            <button class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup7(`<%= invoice.id%>`)">
+            <button type="button" class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup7(`<%= invoice.id%>`)">
                 <i class="bi bi-envelope"></i> 
 
             </button>
 
                                         
-            <button class="edit-btn btn btn-dark w-80 factura-icon" onclick="openPopup8(`<%= invoice.id%>`)">
+            <button type="button" class="edit-btn btn btn-dark w-80 factura-icon" onclick="openPopup8(`<%= invoice.id%>`)">
 
             </button>
 
@@ -209,7 +209,6 @@
                         </td>
 
 </tr>
-<br><br><br>
                             <% }); %>
                     </table>
 
@@ -386,11 +385,11 @@
             closePopup("popup");
         });
 
-        document.getElementById("openPopupButton2").addEventListener("click", function() {
+        document.getElementById("openPopupButton2")?.addEventListener("click", function() {
             openPopup("popup2");
         });
 
-        document.getElementById("closePopupButton2").addEventListener("click", function() {
+        document.getElementById("closePopupButton2")?.addEventListener("click", function() {
             closePopup("popup2");
         });
 
@@ -400,7 +399,7 @@
     // Lógica para abrir el pop-up
 });
 
-document.getElementById("openPopupButton2").addEventListener("click", function(event) {
+document.getElementById("openPopupButton2")?.addEventListener("click", function(event) {
     event.preventDefault();
     // Lógica para abrir el segundo pop-up
 });
@@ -410,7 +409,7 @@ document.getElementById("openPopupButton2").addEventListener("click", function(e
     const searchResults = document.getElementById("searchResults");
     const allElements = document.querySelectorAll(".searchResult");
 
-    searchBox.addEventListener("input", function() {
+    searchBox?.addEventListener("input", function() {
         const searchText = searchBox.value.toLowerCase();
 
         // Filtrar elementos que coincidan con el texto
@@ -435,7 +434,6 @@ document.getElementById("openPopupButton2").addEventListener("click", function(e
 
  // Get the value of the hidden input related to the clicked button
  let usernameValue = button.value;
-    console.log(usernameValue)
     // Get the values of the Nombre, ApellidoPaterno, and ApellidoMaterno elements
     let nombreValue = button.parentNode.childNodes[0].textContent
     let apellidoPaternoValue = button.parentNode.childNodes[0].textContent.split(" ")[1];
@@ -451,7 +449,7 @@ document.getElementById("openPopupButton2").addEventListener("click", function(e
     // Show the hide button
     let hideUsernameButtonElement = document.getElementById("hideUsernameButton");
     hideUsernameButtonElement.style.display = "block";
-    closePopup()
+    closePopup("popup")
   }
 
   function hideUsernameDisplay() {

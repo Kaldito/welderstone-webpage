@@ -49,7 +49,7 @@
                     <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="headingOne" data-bs-parent="#accordionExample">
                         <div class="accordion-body">
                             <form action="/FacturApiCrearFactura" method="post">
-                                <button id="openPopupButton">Producto</button>
+                                <button type="button" id="openPopupButton">Producto</button>
                                 <!-- Pop-up 1 -->
                                 <div id="popup">
 
@@ -83,7 +83,7 @@
                                 <br>
 
                                <!-- Botón para abrir el segundo pop-up -->
-                                <button id="openPopupButton2">Cliente</button>
+                                <button type="button" id="openPopupButton2">Cliente</button>
                                 <!-- Pop-up 2 -->
                                 <div id="popup2">
 
@@ -115,6 +115,12 @@
                                 <br>
 -->
 
+                                <div class="form-floating">
+                                    <input class="form-control" type="number" step="any" min="0.000001" id="itemQuantity" name="itemQuantity" value="1" required>
+                                    <label for="itemQuantity">Cantidad:</label>
+                                </div>
+                                <br>
+
 
                                 <hr>
                                 <div class="form-floating">
@@ -137,7 +143,7 @@
                             <div class="form-floating">
 
                             <label for="use">Uso:</label>
-                            <input class="form-control" type="text" id="use" name="use">
+                            <input class="form-control" type="text" id="use" name="use" required>
                             <a href="https://docs.facturapi.io/api/#uso-cfdi" target="_blank">?</a>
 
                             
@@ -200,7 +206,7 @@
         <!--
 
 -->
-        <button class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup6(`<%= invoice.id%>`)">
+        <button type="button" class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup6(`<%= invoice.id%>`)">
             <i class="fa-solid fa-trash"></i> 
 
         </button>
@@ -217,7 +223,7 @@
         </a>
 
 
-            <button class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup5(`<%= invoice.id%>`)">
+            <button type="button" class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup5(`<%= invoice.id%>`)">
                 <i class="bi bi-envelope"></i> 
 
             </button>
@@ -410,7 +416,7 @@ document.getElementById("openPopupButton2").addEventListener("click", function(e
     const searchResults = document.getElementById("searchResults");
     const allElements = document.querySelectorAll(".searchResult");
 
-    searchBox.addEventListener("input", function() {
+    searchBox?.addEventListener("input", function() {
         const searchText = searchBox.value.toLowerCase();
 
         // Filtrar elementos que coincidan con el texto
@@ -435,7 +441,6 @@ document.getElementById("openPopupButton2").addEventListener("click", function(e
 
  // Get the value of the hidden input related to the clicked button
  let usernameValue = button.value;
-    console.log(usernameValue)
     // Get the values of the Nombre, ApellidoPaterno, and ApellidoMaterno elements
     let nombreValue = button.parentNode.childNodes[0].textContent
     let apellidoPaternoValue = button.parentNode.childNodes[0].textContent.split(" ")[1];
@@ -451,7 +456,7 @@ document.getElementById("openPopupButton2").addEventListener("click", function(e
     // Show the hide button
     let hideUsernameButtonElement = document.getElementById("hideUsernameButton");
     hideUsernameButtonElement.style.display = "block";
-    closePopup()
+    closePopup("popup")
   }
 
   function hideUsernameDisplay() {
@@ -489,7 +494,7 @@ let usernameValue2 = button.value;
    // Show the hide button
    let hideUsernameButtonElement2 = document.getElementById("hideUsernameButton2");
    hideUsernameButtonElement2.style.display = "block";
-   closePopup2()
+   closePopup("popup2")
  }
 
  function hideUsernameDisplay2() {

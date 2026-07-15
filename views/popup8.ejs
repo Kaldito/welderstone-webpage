@@ -12,7 +12,7 @@
             <input type="hidden" name="id" value="<%=id%>">
             <div class="form-floating">
 
-                 <select id="cliente"class="form-control" name="cliente">
+                 <select id="cliente" class="form-control" name="cliente" required>
                     <% for (let a = 0; a < clientes.data.length; a++) { %>
 
                     <option value="<%=clientes.data[a].id%>"> <%=clientes.data[a].legal_name%></option>
@@ -25,7 +25,7 @@
             <br>
             <div class="form-floating">
 
-                <input class="form-control" type="text" name="uso" placeholder=" ">
+                <input class="form-control" type="text" name="uso" placeholder=" " required>
                 <label for="Correo">uso:</label>
 
             </div>
@@ -39,7 +39,7 @@
             <br>
             <div class="form-floating">
 
-                <input class="form-control" type="text" name="folio" placeholder=" ">
+                <input class="form-control" type="number" min="1" step="1" name="folio" placeholder=" ">
                 <label for="Correo">folio:</label>
             </div>
    

@@ -70,7 +70,7 @@
        <button type="button" class="closePopupButton2" id="closePopupButton2">Cerrar</button>
    </div>
    <p id="usernameDisplay2" style="display:none;" name="NombrePaciente2"></p>
-   <input type="hidden" id="usernameValueDisplay2" style="display:none;" name="idCustomer">
+   <input type="hidden" id="usernameValueDisplay2" style="display:none;" name="idCustomer" required>
 
    <button type="button" id="hideUsernameButton2" style="display:none;"
      onclick="hideUsernameDisplay2()">Cancelar</button>
@@ -85,7 +85,7 @@
 
 <div class="form-floating">
 
-    <input class="form-control" type="text" id="cve_retenc" name="cve_retenc" placeholder=" ">
+    <input class="form-control" type="text" id="cve_retenc" name="cve_retenc" placeholder=" " required>
     <label for="cve_retenc">Cláve de retención:</label>
 
 </div>
@@ -94,14 +94,14 @@
 <h1>Periodo</h1>
 </div>
 <div class="form-group">
-    <input class="form-control" type="number" id="mes_ini" name="mes_ini" placeholder="Mes inicial">
-    <input class="form-control" type="number" id="mes_fin" name="mes_fin" placeholder="Mes final">
-    <input class="form-control" type="number" id="ejerc" name="ejerc" placeholder="Año">
+    <input class="form-control" type="number" min="1" max="12" step="1" id="mes_ini" name="mes_ini" placeholder="Mes inicial" required>
+    <input class="form-control" type="number" min="1" max="12" step="1" id="mes_fin" name="mes_fin" placeholder="Mes final" required>
+    <input class="form-control" type="number" min="2000" max="2100" step="1" id="ejerc" name="ejerc" placeholder="Año" required>
 </div>
 <h1>Totales</h1>
 <div class="form-floating">
 
-<input class="form-control" type="number" id="monto_tot_operacion" name="monto_tot_operacion" placeholder=" ">
+<input class="form-control" type="number" step="any" min="0" id="monto_tot_operacion" name="monto_tot_operacion" placeholder=" " required>
 <label for="monto_tot_operacion">Monto total de la operación:</label>
 
 </div>
@@ -109,35 +109,35 @@
 
 <div class="form-floating">
 
-<input class="form-control" type="number" id="monto_tot_exent" name="monto_tot_exent" placeholder=" ">
+<input class="form-control" type="number" step="any" min="0" id="monto_tot_exent" name="monto_tot_exent" placeholder=" " required>
 <label for="monto_tot_exent">Monto total exento.:</label>
 
 </div>
 <h3>Impuestos Retenidos</h3>
 
 <div class="form-floating">
-    <input class="form-control" type="" id="monto_ret" name="monto_ret" placeholder=" ">     
+    <input class="form-control" type="number" step="any" min="0" id="monto_ret" name="monto_ret" placeholder=" " required>
     <label for="monto_ret">Monto retenido:</label>
 
 </div>
 <br>
 
 <div class="form-floating">
-    <input class="form-control" type="" id="tipo_pago_ret" name="tipo_pago_ret" placeholder=" ">     
+    <input class="form-control" type="text" minlength="2" maxlength="2" id="tipo_pago_ret" name="tipo_pago_ret" placeholder=" " required>
     <label for="tipo_pago_ret">Tipo de pago retenido:</label>
 
 </div>
 <br>
 
 <div class="form-floating">
-    <input class="form-control" type="" id="base_ret" name="base_ret" placeholder=" ">     
+    <input class="form-control" type="number" step="any" min="0" id="base_ret" name="base_ret" placeholder=" ">
     <label for="base_ret">Base del impuesto retenido:</label>
 
 </div>
 <br>
 
 <div class="form-floating">
-    <input class="form-control" type="" id="impuesto" name="impuesto" placeholder=" ">     
+    <input class="form-control" type="text" id="impuesto" name="impuesto" placeholder=" " required>
     <label for="impuesto">Clave del tipo de impuesto retenido:</label>
 
 </div>
@@ -146,7 +146,7 @@
 
 <div class="form-floating">
 
-    <input class="form-control" type="number" id="monto_tot_grav" name="monto_tot_grav" placeholder=" ">     
+    <input class="form-control" type="number" step="any" min="0" id="monto_tot_grav" name="monto_tot_grav" placeholder=" ">
     <label for="monto_tot_grav">Monto total gravado:</label>
     
     </div>
@@ -154,7 +154,7 @@
 
     <div class="form-floating">
 
-        <input class="form-control" type="number" id="monto_tot_ret" name="monto_tot_ret" placeholder=" ">     
+        <input class="form-control" type="number" step="any" min="0" id="monto_tot_ret" name="monto_tot_ret" placeholder=" ">
         <label for="monto_tot_ret">Suma de los montos de impuestos retenidos:</label>
         
         </div>
@@ -217,23 +217,7 @@
             <div class="card-body ">
                 <div class="mb-4">
 
-                     <form action="/" method="POST">
-                    <input type="text" id="nombreProductoInput" name="Nombre" aria-label="Buscar el nombre del artículo" class="form-control espec1" placeholder="Ingresa el nombre del producto del recibo" class="form-control">
-                    <br>
-
-                    
-                    <div class="text-center"> <!-- Agregamos una clase text-center para centrar el botón -->
-                        <button class="btn btn-danger">Buscar</button>
-                        <a href="/">
-                            <button type="button" class="btn btn-danger">Limpiar</button>
-            
-                        </a>      
-                    </div>      
-                    
-         
                 </div>
-        
-            </form>
 
             <div class="card border-danger">
                 <div class="card-header">Lista de Retenciones</div>
@@ -242,44 +226,21 @@
                     <div class="row">
                         <table>
                             <tr>
-                                <th></th>
-                                <th></th>
-                                <th></th>
-                                <th></th>
+                                <th>Descripción</th>
+                                <th>Cliente</th>
+                                <th>Creación</th>
+                                <th>Expedición</th>
              
 
                             </tr>
-                            <tr>
-
                                     <% for (let a = 0; a < retentionSearch.data.length; a++) { %>
-
-
+                                    <tr>
                                         <td><%=retentionSearch.data[a].desc_retenc%></td>
                                         <td><%=retentionSearch.data[a].legal_name%></td>
                                         <td><%=new Date(retentionSearch.data[a].created_at).toLocaleDateString()%></td>
                                         <td><%=new Date(retentionSearch.data[a].fecha_exp).toLocaleDateString()%></td>
-<td>  
-    <a href="/">
-    <button type="button" class="btn btn-dark w-80 trash-button">
-        <i class="fa-solid fa-trash"></i> 
-    </button>
-</a>
-
-<a href="/">
-<button type="button" class="btn btn-dark w-80 trash-button">
-    <i class="bi bi-download"></i> 
-</button>
-</a>
-
-<button class="edit-btn btn btn-dark w-80 mail-button" onclick="openPopup9(`<%= retentionSearch.data[a].legal_name%>`)">
-<i class="bi bi-envelope"></i> 
-
-</button>
-</td>
-
-            
-            </tr>
-            <% } %>
+                                    </tr>
+                                    <% } %>
 
                                 </table>
 
@@ -406,7 +367,7 @@
         });
 
 
-        document.getElementById("openPopupButton").addEventListener("click", function(event) {
+        document.getElementById("openPopupButton")?.addEventListener("click", function(event) {
     event.preventDefault();
     // Lógica para abrir el pop-up
 });
@@ -434,7 +395,7 @@ let usernameValue2 = button.value;
    // Show the hide button
    let hideUsernameButtonElement2 = document.getElementById("hideUsernameButton2");
    hideUsernameButtonElement2.style.display = "block";
-   closePopup2()
+   closePopup("popup2")
  }
 
  function hideUsernameDisplay2() {
@@ -448,17 +409,4 @@ let usernameValue2 = button.value;
    hideUsernameButtonElement2.style.display = "none";
  }
 
- function openPopup9(id) {
-fetch(`/Retenciones/popup9/${id}`)
-  .then(response => response.text())
-  .then(html => {
-    const popup9 = document.createElement('div');
-    popup9.innerHTML = html;
-    document.body.appendChild(popup9);
-    const closeBtn = popup9.querySelector('.close-btn');
-    closeBtn.addEventListener('click', () => {
-        popup9.remove();
-    });
-  });
-}
 </script>

@@ -1,82 +1,40 @@
+const mongoose = require('mongoose');
 const User = require('../models/User.js');
+const { datosVista } = require('../services/facturapiHelpers');
+
+function escaparRegex(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 module.exports = async (req, res) => {
-    const page = req.query.page;
-    var Filtro = req.body.Tipo;
-    let role = 'viewer';
-    let logged = false;
-    var consulta = req.body.busqueda;
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
+    const Filtro = req.body.Tipo || req.query.Filtro;
+    const consulta = String(req.body.busqueda ?? req.query.consulta ?? '').trim();
+    const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+
+    let filtroMongo;
+    if (Filtro === 'Nombre') {
+        filtroMongo = { username: { $regex: escaparRegex(consulta), $options: 'i' } };
+    } else if (Filtro === 'Id' && mongoose.isValidObjectId(consulta)) {
+        filtroMongo = { _id: consulta };
+    } else if (Filtro === 'Id') {
+        filtroMongo = { _id: null };
+    } else {
+        return res.redirect('/PanelUsuarios');
     }
-    if (page === undefined) {
-        if (Filtro === 'Nombre') {
-            const usuarios = await User.paginate(
-                { username: { $regex: req.body.busqueda } },
-                { page: 1, limit: 50 }
-            );
-            const FiltroPaginado = true;
-            const consulta = req.body.busqueda;
-            res.render('PanelUsuarios', {
-                usuarios,
-                roles: role,
-                loggedIn: true,
-                FiltroPaginado,
-                Filtro,
-                consulta,
-            });
-        }
-        if (Filtro === 'Id') {
-            const usuarios = await User.paginate(
-                { googleId: { $regex: req.body.busqueda } },
-                { page: 1, limit: 50 }
-            );
-            const FiltroPaginado = true;
-            const consulta = req.body.busqueda;
-            res.render('PanelUsuarios', {
-                usuarios,
-                roles: role,
-                loggedIn: true,
-                FiltroPaginado,
-                Filtro,
-                consulta,
-            });
-        }
-    } else if (page != undefined) {
-        var Filtro = req.query.Filtro;
-        var consulta = req.query.consulta;
 
-        if (Filtro === 'Nombre') {
-            const usuarios = await User.paginate(
-                { username: { $regex: consulta } },
-                { page, limit: 50 }
-            );
-            const FiltroPaginado = true;
-            res.render('PanelUsuarios', {
-                usuarios,
-                roles: role,
-                loggedIn: true,
-                FiltroPaginado,
-                Filtro,
-                consulta,
-            });
-        }
-        if (Filtro === 'Id') {
-            const usuarios = await User.paginate(
-                { googleId: { $regex: consulta } },
-                { page, limit: 50 }
-            );
-
-            const FiltroPaginado = true;
-            res.render('PanelUsuarios', {
-                usuarios,
-                roles: role,
-                loggedIn: true,
-                FiltroPaginado,
-                Filtro,
-                consulta,
-            });
-        }
+    try {
+        const usuarios = await User.paginate(filtroMongo, { page, limit: 50 });
+        return res.render('PanelUsuarios', {
+            ...datosVista(req),
+            usuarios,
+            FiltroPaginado: true,
+            Filtro,
+            consulta,
+        });
+    } catch (error) {
+        console.error('No se pudo buscar el usuario:', error);
+        return res.status(500).send('No se pudo buscar el usuario');
     }
 };
+
+module.exports.escaparRegex = escaparRegex;

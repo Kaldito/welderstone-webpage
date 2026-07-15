@@ -26,31 +26,6 @@
     <!--Imagenes-->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
-<script>
-  // Wrap the code in a document ready event handler
-  document.addEventListener("DOMContentLoaded", function () {
-    // Get a reference to the checkbox element
-    var taxIncludedCheckbox = document.getElementById("taxIncludedProducto");
-
-    // Get references to the elements you want to hide
-    var elementsToHide = document.querySelectorAll(
-      ".Hide-it , select[name='taxabilityProducto'], select[name='taxesType'], input[name='taxesRate'], input[name='taxesBase'], select[name='taxesFactor'], input[name='taxesWithholding'], input[name='taxesLocalType'], input[name='taxesLocalRate'], input[name='taxesLocalBase'], input[name='taxesLocalWithholding']"
-    );
-
-    // Function to toggle the visibility of the elements based on checkbox status
-    function toggleElementsVisibility() {
-      for (var i = 0; i < elementsToHide.length; i++) {
-        elementsToHide[i].style.display = taxIncludedCheckbox.checked ? "none" : "block";
-      }
-    }
-
-    // Initial setup
-    toggleElementsVisibility();
-
-    // Add an event listener to the checkbox to update the visibility when it's checked
-    taxIncludedCheckbox.addEventListener("change", toggleElementsVisibility);
-  });
-</script>
 </head>
 
 <body>
@@ -76,14 +51,14 @@
                             <form action="/FacturApiCrearProductos" method="post">
                                 <div class="form-floating">
 
-                                <input  class="form-control" type="text" id="descriptionProducto" name="descriptionProducto" placeholder=" ">
+                                <input  class="form-control" type="text" id="descriptionProducto" name="descriptionProducto" placeholder=" " required>
                                 <label for="descriptionProducto">Descripción:</label>
 
                                 </div>
                                 <br>
                                 <div class="form-floating">
 
-                                <input  class="form-control" type="number" id="keyProducto" name="keyProducto" placeholder=" ">
+                                <input  class="form-control" type="text" inputmode="numeric" id="keyProducto" name="keyProducto" placeholder=" " required>
                                 <label for="keyProducto">Clave del Producto:</label>
                                 <a href="https://dashboard.facturapi.io/catalogs/productKey" target="_blank">?</a>
 
@@ -92,7 +67,7 @@
                                 <br>
                                 <div class="form-floating">
 
-                                <input  class="form-control" type="number" step="0.01" id="priceProducto" name="priceProducto" placeholder=" ">
+                                <input  class="form-control" type="number" step="0.01" min="0" id="priceProducto" name="priceProducto" placeholder=" " required>
                                 <label for="priceProducto">SubTotal:</label>
 
                             </div>
@@ -110,8 +85,7 @@
                                 
                     
 
-<!--All this must dissapear If I press that checkbox-->
-<div class="Hide-it">
+<div>
 
                                 <br> 
                         <hr>        
@@ -141,22 +115,12 @@
                             </div>
 
                                 <div class="form-floating">
-                                    <input  class="form-control" type="number" step="0.01" id="taxesRate" name="taxesRate" placeholder=" ">
+                                    <input  class="form-control" type="number" step="any" min="0" id="taxesRate" name="taxesRate" placeholder=" ">
 
                                     <label for="taxesRate">Tasa de Impuesto: <small class="hint-text">(Ejemplo: 0.16 para IVA)</small></label>
 
 
                             </div>
-
-                                <br>
-                                <div class="form-floating">
-
-                                <!-- Para los impuestos 'taxes' -->
-                        <input  class="form-control" type="number" step="0.01" id="taxesBase" name="taxesBase" placeholder=" " value="100">
-                        <label for="taxesBase">Base de Impuesto:</label>
-
-                        <br>
-                    </div>
 
                         <div class="form-floating">
 
@@ -196,16 +160,8 @@
                         <br>
                         <div class="form-floating">
 
-                        <input  class="form-control" type="number" step="0.01" id="taxesLocalRate" name="taxesLocalRate" placeholder=" "  value="0">
+                        <input  class="form-control" type="number" step="any" min="0" id="taxesLocalRate" name="taxesLocalRate" placeholder=" "  value="0">
                         <label for="taxesLocalRate">Tasa de Impuesto Local:</label>
-
-                    </div>
-
-                        <br>
-                        <div class="form-floating">
-
-                        <input  class="form-control" type="number" step="0.01" id="taxesLocalBase" name="taxesLocalBase" placeholder=" ">
-                        <label for="taxesLocalBase">Base de Impuesto Local:</label>
 
                     </div>
 
@@ -262,7 +218,6 @@
                     </div>
                 </div>
             </div>
-<!--All this must dissapear If I press that checkbox-->
 
         </section>
 <br>
@@ -321,11 +276,11 @@
                                                 <button type="button" class="btn btn-primary w-80 edit-button"><i class="fa-solid fa-pen-to-square"></i></button>
                                             </a>
 
-                                            <a href="/FacturApiBorrarProductos/<%=product.id%>" class="trash-button-link">
-                                                <button type="button" class="btn btn-dark w-80 trash-button">
+                                            <form action="/FacturApiBorrarProductos/<%=product.id%>" method="POST" class="trash-button-link">
+                                                <button type="submit" class="btn btn-dark w-80 trash-button">
                                                     <i class="fa-solid fa-trash"></i> 
                                                 </button>
-                                            </a> 
+                                            </form>
                                         </div>
                                     </div>
                                 </div>

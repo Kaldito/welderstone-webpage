@@ -51,14 +51,14 @@
             <br>
             <div class="form-floating">
 
-          <input class="form-control" type="number" id="taxSystemCliente" name="taxSystemCliente" maxlength="3" placeholder="Clave del régimen fiscal" value="<%=customer.tax_system%>">
+          <input class="form-control" type="text" inputmode="numeric" id="taxSystemCliente" name="taxSystemCliente" minlength="3" maxlength="3" value="<%=customer.tax_system ?? ''%>">
           <label for="taxSystemCliente">Clave del régimen fiscal:</label>
         </div>
 
           <br>
           <div class="form-floating">
 
-          <input class="form-control" type="number" id="phoneCliente" name="phoneCliente" placeholder="Teléfono del Cliente" value="<%=customer.phone%>">
+          <input class="form-control" type="tel" id="phoneCliente" name="phoneCliente" value="<%=customer.phone ?? ''%>">
           <label for="phoneCliente">Teléfono del Cliente:</label>
         </div>
 
@@ -74,7 +74,7 @@
             <h3>Domicilio</h3>
             <div class="form-floating">
 
-          <input class="form-control" type="number" id="zipCliente" name="zipCliente" placeholder="Código Postal" value="<%=customer.address.zip%>">
+          <input class="form-control" type="text" inputmode="numeric" minlength="5" maxlength="5" id="zipCliente" name="zipCliente" value="<%=customer.address.zip ?? ''%>">
           <label for="zipCliente">Código Postal:</label>
         </div>
 
@@ -88,14 +88,14 @@
           <br>
           <div class="form-floating">
 
-          <input class="form-control" type="number" id="exteriorCliente" name="exteriorCliente" placeholder="Número Exterior" value="<%=customer.address.exterior%>">
+          <input class="form-control" type="text" id="exteriorCliente" name="exteriorCliente" value="<%=customer.address.exterior ?? ''%>">
           <label for="exteriorCliente">Número Exterior:</label>
         </div>
 
           <br>
           <div class="form-floating">
 
-          <input class="form-control" type="number" id="interiorCliente" name="interiorCliente" placeholder="Número Interior" value="<%=customer.address.interior%>">
+          <input class="form-control" type="text" id="interiorCliente" name="interiorCliente" value="<%=customer.address.interior ?? ''%>">
           <label for="interiorCliente">Número Interior:</label>
         </div>
 

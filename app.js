@@ -65,6 +65,7 @@ app.use(passport.session());
 // roles, loggedIn, IdUsuario y cantidad (carrito) disponibles en todas las vistas
 const { localesUsuario, conSesion, conRol } = require('./middleware/auth');
 app.use(localesUsuario);
+const accesoFacturacion = conRol('admin', 'contador');
 
 // -------------- PASSPORT CONFIG -------------- //
 passport.use(User.createStrategy());
@@ -79,10 +80,21 @@ passport.serializeUser(function (user, cb) {
     });
 });
 
-passport.deserializeUser(function (user, cb) {
-    process.nextTick(function () {
+passport.deserializeUser(async function (user, cb) {
+    try {
+        const usuarioActual = await User.findById(user.id)
+            .select('username role')
+            .lean();
+        if (!usuarioActual) return cb(null, false);
+
+        Object.assign(user, {
+            username: usuarioActual.username,
+            role: usuarioActual.role,
+        });
         return cb(null, user);
-    });
+    } catch (error) {
+        return cb(error);
+    }
 });
 
 // - Google OAuth
@@ -245,7 +257,6 @@ const infoCotizaciones = require('./controllers/infoCotizaciones');
 const AuthArticulos = require('./controllers/AuthArticulos');
 const AuthArticulosPost = require('./controllers/AuthPost');
 const FacturaApi = require('./controllers/FacturaApi');
-const FacturApiPost = require('./controllers/FacturApiPost');
 const FacturApiClientes = require('./controllers/FacturApiClientes');
 const CrearCliente = require('./controllers/CrearCliente');
 const BorrarCliente = require('./controllers/BorrarCliente');
@@ -363,28 +374,27 @@ app.get('/productos/:id', productoGET);
 app.get('/materiales/:status', nocache, materialesGET);
 app.get('/tienda/busqueda/:filtro', tiendaFiltros);
 app.get('/data-form', dataFormGET);
-app.get('/FacturaApi',FacturaApi)
-app.post('/FacturApiPost',FacturApiPost)
-app.get('/FacturApiClientes',FacturApiClientes)
-app.get('/FacturApiProductos',FacturApiProductos)
-app.post('/FacturApiBuscarProducto',FacturApiBuscarProducto)
-app.post('/FacturApiCrearProductos',FacturApiCrearProductos)
-app.get('/FacturApiEditarProductos/:id',FacturApiEditarProductos)
+app.get('/FacturaApi', accesoFacturacion, FacturaApi)
+app.get('/FacturApiClientes', accesoFacturacion, FacturApiClientes)
+app.get('/FacturApiProductos', accesoFacturacion, FacturApiProductos)
+app.post('/FacturApiBuscarProducto', accesoFacturacion, FacturApiBuscarProducto)
+app.post('/FacturApiCrearProductos', accesoFacturacion, FacturApiCrearProductos)
+app.get('/FacturApiEditarProductos/:id', accesoFacturacion, FacturApiEditarProductos)
 app.use('/CarruselImagenes',CarruselImagenes)
-app.post('/FacturApiEditarProductosPOST',FacturApiEditarProductosPOST)
-app.use('/FacturApiBorrarProductos/:id',FacturApiBorrarProductos)
-app.use('/Recibos',RecibosRouter)
-app.use('/Retenciones',RetencionesRouter)
-app.use('/Organizaciones',OrganizacionesRouter)
+app.post('/FacturApiEditarProductosPOST', accesoFacturacion, FacturApiEditarProductosPOST)
+app.post('/FacturApiBorrarProductos/:id', accesoFacturacion, FacturApiBorrarProductos)
+app.use('/Recibos', accesoFacturacion, RecibosRouter)
+app.use('/Retenciones', accesoFacturacion, RetencionesRouter)
+app.use('/Organizaciones', accesoFacturacion, OrganizacionesRouter)
 
-app.get('/FacturApiFactura',FacturApiFactura)
-app.post('/FacturApiCrearFactura',FacturApiCrearFactura)
-app.use('/FacturApiDescargar/:id',FacturApiDescargar)
-app.use('/FacturaVistaPrevia/:id',FacturaVistaPrevia)
-app.use('/FacturApiCancelar',FacturApiCancelar)
-app.use('/FacturApiCanDown',FacturApiCanDown)
-app.post('/FacturApiCorreo',FacturApiCorreo)
-app.post('/FacturApiBuscarF',FacturApiBuscarF)
+app.get('/FacturApiFactura', accesoFacturacion, FacturApiFactura)
+app.post('/FacturApiCrearFactura', accesoFacturacion, FacturApiCrearFactura)
+app.get('/FacturApiDescargar/:id', accesoFacturacion, FacturApiDescargar)
+app.get('/FacturaVistaPrevia/:id', accesoFacturacion, FacturaVistaPrevia)
+app.post('/FacturApiCancelar', accesoFacturacion, FacturApiCancelar)
+app.post('/FacturApiCanDown', accesoFacturacion, FacturApiCanDown)
+app.post('/FacturApiCorreo', accesoFacturacion, FacturApiCorreo)
+app.post('/FacturApiBuscarF', accesoFacturacion, FacturApiBuscarF)
 // - Google Auth
 app.get(
     '/auth/google',
@@ -511,12 +521,12 @@ app.use('/FiltrosCotizaciones', FiltrosCotizaciones);
 app.use('/FiltrosCotizaciones2', FiltrosCotizaciones);
 
 // usuarios
-app.get('/PanelUsuarios', PanelUsuarios);
-app.use('/Roles', Roles);
+app.get('/PanelUsuarios', conRol('admin'), PanelUsuarios);
+app.post('/Roles', conRol('admin'), Roles);
 
 // panelusuarios
-app.use('/FiltrosUsuarios', FiltrosUsuarios);
-app.use('/FiltrosUsuarios2', FiltrosUsuarios2);
+app.use('/FiltrosUsuarios', conRol('admin'), FiltrosUsuarios);
+app.use('/FiltrosUsuarios2', conRol('admin'), FiltrosUsuarios2);
 // envios
 app.get('/envios', conRol('admin', 'Ventas'), envios);
 app.use('/FiltroEnvios', conRol('admin', 'Ventas'), FiltroEnvios);
@@ -525,11 +535,11 @@ app.post('/infoCotizaciones', conRol('admin', 'Cotizacion', 'Ventas'), infoCotiz
 
 app.post('/FiltroEnviosPost', conRol('admin', 'Ventas'), FiltroEnviosPost);
 //FacturAPI
-app.post('/CrearCliente',CrearCliente)
-app.use('/BorrarCliente/:id', BorrarCliente);
-app.get('/EditarCliente/FacturApi/:id',EditarCliente)
-app.post('/EditarClientePOST',EditarClientePOST)
-app.post('/BuscarCliente',BuscarCliente)
+app.post('/CrearCliente', accesoFacturacion, CrearCliente)
+app.post('/BorrarCliente/:id', accesoFacturacion, BorrarCliente);
+app.get('/EditarCliente/FacturApi/:id', accesoFacturacion, EditarCliente)
+app.post('/EditarClientePOST', accesoFacturacion, EditarClientePOST)
+app.post('/BuscarCliente', accesoFacturacion, BuscarCliente)
 app.get('/popup/:id', conSesion, async (req, res) => {
     const compra = require('./models/compra');
     let role = 'viewer';
@@ -580,64 +590,26 @@ app.get('/popup3/:id', async (req, res) => {
         cotizaciones,
     });
 });
-app.get('/popup4/:id', async (req, res) => {
+app.get('/popup4/:id', accesoFacturacion, async (req, res) => {
     const facturapi = require('./services/facturapi');
-    const id = req.params.id;
-    const searchResult = await facturapi.customers.retrieve(id);
-
-    let role = 'viewer';
-    let logged = false;
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
+    try {
+        const searchResult = await facturapi.customers.retrieve(req.params.id);
+        return res.render('popup4', { searchResult });
+    } catch (error) {
+        const { responderError } = require('./services/facturapiHelpers');
+        return responderError(
+            res,
+            error,
+            '/FacturApiClientes',
+            'No se pudo cargar el cliente'
+        );
     }
-
-    const content = `This is popup ${id}`;
-    res.render('popup4', {
-  
-        roles: role,
-        loggedIn: logged,
-        searchResult
-        
-    });
 });
-app.get('/popup5/:id', async (req, res) => {
-    const id = req.params.id;
-
-    let role = 'viewer';
-    let logged = false;
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
-    }
-
-    const content = `This is popup ${id}`;
-    res.render('popup5', {
-  
-        roles: role,
-        loggedIn: logged,
-        id
-        
-    });
+app.get('/popup5/:id', accesoFacturacion, (req, res) => {
+    return res.render('popup5', { id: req.params.id });
 });
-app.get('/popup6/:id', async (req, res) => {
-    const id = req.params.id;
-
-    let role = 'viewer';
-    let logged = false;
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
-    }
-
-    const content = `This is popup ${id}`;
-    res.render('popup6', {
-  
-        roles: role,
-        loggedIn: logged,
-        id
-        
-    });
+app.get('/popup6/:id', accesoFacturacion, (req, res) => {
+    return res.render('popup6', { id: req.params.id });
 });
 
 

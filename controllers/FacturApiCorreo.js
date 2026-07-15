@@ -1,21 +1,31 @@
 const facturapi = require('../services/facturapi');
+const {
+    ErrorValidacion,
+    requerido,
+    responderConAlerta,
+    responderError,
+} = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
+module.exports = async (req, res) => {
     try {
-        const { 
-           facturaID,
-           email
-         } = req.body; 
-console.log(facturaID,email)
-// Enviar a otro correo
-await facturapi.invoices.sendByEmail(
-   facturaID,
-   { email: email }
- );
+        const facturaId = requerido(req.body.facturaID, 'La factura');
+        const email = requerido(req.body.email, 'El correo');
+        if (!/^\S+@\S+\.\S+$/.test(email)) {
+            throw new ErrorValidacion('El correo no es válido');
+        }
 
-       res.send(`<script>alert("¡Factura enviada al correo!"); window.location.href="/FacturApiFactura";</script>`);
-   } catch (error) {
-       console.error('Error:', error);
-       res.status(500).send('Error interno del servidor');
-   }
-}
+        await facturapi.invoices.sendByEmail(facturaId, { email });
+        return responderConAlerta(
+            res,
+            'Factura enviada al correo',
+            '/FacturApiFactura'
+        );
+    } catch (error) {
+        return responderError(
+            res,
+            error,
+            '/FacturApiFactura',
+            'No se pudo enviar la factura'
+        );
+    }
+};

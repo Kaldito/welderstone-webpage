@@ -1,35 +1,24 @@
-
 const facturapi = require('../services/facturapi');
+const { crearFactura } = require('../services/facturapiPayloads');
+const {
+    responderConAlerta,
+    responderError,
+} = require('../services/facturapiHelpers');
 
-module.exports = async (req,res)=>{
-  console.log(req.body)
+module.exports = async (req, res) => {
     try {
-        const { idCustomer,
-                itemQuantity,
-                product_id,
-                //folio_number,
-                //series,
-                payment_code,
-                use 
-          } = req.body;
-//console.log(Number(folio_number))
-          const invoice = await facturapi.invoices.create({
-            use: use,
-            customer: 
-                idCustomer,
-            items: [{
-              quantity: itemQuantity,
-              product: product_id
-            }],
-            payment_form: payment_code,
-            //folio_number: Number(folio_number),
-            //series: series
-          });
-
-        console.log(invoice);
-        res.send(`<script>alert("Factura creada correctamente"); window.location.href="/FacturApiFactura";</script>`);
+        await facturapi.invoices.create(crearFactura(req.body));
+        return responderConAlerta(
+            res,
+            'Factura creada correctamente',
+            '/FacturApiFactura'
+        );
     } catch (error) {
-        console.error('Error:', error);
-        res.status(500).send('Error interno del servidor');
+        return responderError(
+            res,
+            error,
+            '/FacturApiFactura',
+            'No se pudo crear la factura'
+        );
     }
-}
+};

@@ -1,14 +1,22 @@
-module.exports = async (req,res)=>{
-    const facturapi = require('../services/facturapi');
+const facturapi = require('../services/facturapi');
+const { datosVista, responderError } = require('../services/facturapiHelpers');
 
-    let role = "viewer";
-    let logged = false; 
-    if(req.session?.passport?.user != undefined){
-        role = req.session.passport.user.role;
-        logged = true;
+module.exports = async (req, res) => {
+    try {
+        const idCustomer = req.params.id;
+        const customer = await facturapi.customers.retrieve(idCustomer);
+        customer.address ||= {};
+        return res.render('EditarCliente', {
+            ...datosVista(req),
+            idCustomer,
+            customer,
+        });
+    } catch (error) {
+        return responderError(
+            res,
+            error,
+            '/FacturApiClientes',
+            'No se pudo cargar el cliente'
+        );
     }
-    const idCustomer = req.params.id
-    const customer = await facturapi.customers.retrieve(idCustomer);
-console.log(customer)
-    res.render('EditarCliente',{roles: role, loggedIn: logged,idCustomer,customer})
-}
+};

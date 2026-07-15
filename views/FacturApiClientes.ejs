@@ -58,7 +58,7 @@
 
 
                                    <div class="form-floating">
-                                    <input class="form-control" type="text" id="nombreCliente" name="nombreCliente" placeholder=" ">
+                                    <input class="form-control" type="text" id="nombreCliente" name="nombreCliente" placeholder=" " required>
                                 
                                     <!-- Agregar una etiqueta flotante personalizada -->
                                     <label for="nombreCliente">Nombre del Cliente</label>
@@ -74,7 +74,7 @@
                                        <br>
                                        <div class="form-floating">
                            
-                                     <input class="form-control" type="number" id="taxSystemCliente" name="taxSystemCliente" maxlength="3"  placeholder=" " required>
+                                     <input class="form-control" type="text" inputmode="numeric" id="taxSystemCliente" name="taxSystemCliente" minlength="3" maxlength="3"  placeholder=" " required>
                                      <label for="taxSystemCliente">Clave del régimen fiscal:</label>
 
                                    </div>
@@ -82,7 +82,7 @@
                                      <br>
                                      <div class="form-floating">
                            
-                                     <input class="form-control" type="number" id="phoneCliente" name="phoneCliente" placeholder="Opcional">
+                                     <input class="form-control" type="tel" id="phoneCliente" name="phoneCliente" placeholder="Opcional">
                                      <label for="phoneCliente">Teléfono del Cliente:</label>
 
                                    </div>
@@ -101,7 +101,7 @@
                                        <h3>Domicilio</h3>
                                        <div class="form-floating">
                            
-                                     <input class="form-control" type="number" id="zipCliente" name="zipCliente"  placeholder=" " required>
+                                     <input class="form-control" type="text" inputmode="numeric" id="zipCliente" name="zipCliente" minlength="5" maxlength="5" placeholder=" " required>
                                      <label for="zipCliente">Código Postal:</label>
 
                                    </div>
@@ -118,7 +118,7 @@
                                      <br>
                                      <div class="form-floating">
                            
-                                     <input class="form-control" type="number" id="exteriorCliente" name="exteriorCliente" placeholder="Opcional">
+                                     <input class="form-control" type="text" id="exteriorCliente" name="exteriorCliente" placeholder="Opcional">
                                      <label for="exteriorCliente">Número Exterior:</label>
 
                                    </div>
@@ -126,7 +126,7 @@
                                      <br>
                                      <div class="form-floating">
                            
-                                     <input class="form-control" type="number" id="interiorCliente" name="interiorCliente" placeholder="Opcional">
+                                     <input class="form-control" type="text" id="interiorCliente" name="interiorCliente" placeholder="Opcional">
                                      <label for="interiorCliente">Número Interior:</label>
 
                                    </div>
@@ -273,11 +273,11 @@
                                 <a href="/EditarCliente/FacturApi/<%= customer.id%>">
                                     <button type="button" class="btn btn-primary w-80 edit-button"><i class="fa-solid fa-pen-to-square"></i></button>
                                 </a>
-                                <a href="/BorrarCliente/<%= customer.id%>" class="trash-button-link">
-                                    <button type="button" class="btn btn-dark w-80 trash-button">
+                                <form action="/BorrarCliente/<%= customer.id%>" method="POST" class="trash-button-link">
+                                    <button type="submit" class="btn btn-dark w-80 trash-button">
                                         <i class="fa-solid fa-trash"></i> 
                                     </button>
-                                </a> 
+                                </form>
 
                         </td>
 
