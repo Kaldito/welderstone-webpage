@@ -12,6 +12,41 @@ const Cart = require('../models/Cart');
 //
 // El producto debe venir con MaterialesProductos.material poblado
 // (al menos el campo PrecioUnitario).
+//
+// Excepción legado: los productos creados en el sistema anterior guardaron su
+// BOM en campos "MaterialesProductos[...]" con las cantidades en 0, así que el
+// arreglo MaterialesProductos real está vacío y la fórmula daría $0.00 aunque
+// el producto sí tiene un precio guardado. Para esos casos el desglose se
+// deriva hacia atrás del precio guardado con los mismos porcentajes
+// (desglosarDesdePrecio), de modo que cotizaciones y PDFs no salgan en cero y
+// una edición del producto no le borre el precio.
+
+const redondear = (numero) => Number(numero.toFixed(2));
+
+function desglosarDesdePrecio(producto) {
+    const total = redondear(Number(producto.precio));
+    const subtotal = redondear(total / (1 + (producto.iva || 0) / 100));
+    const ivaMonto = redondear(total - subtotal);
+    const base = subtotal / (1 + (producto.PorcentajeGeneral || 0) / 100);
+    const indirectos = redondear(subtotal - base);
+    const factorManoObra = (producto.ManoObGeneral || 0) / 100;
+    const factorHerramienta = (producto.HerramientaMenor || 0) / 100;
+    const costoMateriales = redondear(
+        base / (1 + factorManoObra * (1 + factorHerramienta))
+    );
+    const manoObra = redondear(costoMateriales * factorManoObra);
+    const herramientaMenor = redondear(manoObra * factorHerramienta);
+
+    return {
+        costoMateriales,
+        manoObra,
+        herramientaMenor,
+        indirectos,
+        subtotal,
+        ivaMonto,
+        total,
+    };
+}
 
 function desglosarPrecio(producto) {
     let costoMateriales = 0;
@@ -29,6 +64,10 @@ function desglosarPrecio(producto) {
     const subtotal = Number((base + indirectos).toFixed(2));
     const ivaMonto = (subtotal * (producto.iva || 0)) / 100;
     const total = Number((subtotal + ivaMonto).toFixed(2));
+
+    if (total === 0 && Number(producto.precio) > 0) {
+        return desglosarDesdePrecio(producto);
+    }
 
     return {
         costoMateriales,

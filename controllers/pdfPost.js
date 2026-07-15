@@ -92,6 +92,22 @@ function construirDocumento(producto, materiales, desglose, imagenDataUrl) {
             },
         ];
     });
+    if (filasMateriales.length === 0) {
+        filasMateriales.push([
+            {
+                text: 'Detalle de materiales no disponible para este artículo',
+                colSpan: 6,
+                fontSize: 10,
+                color: '#666666',
+                alignment: 'center',
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+        ]);
+    }
 
     const filaTotal = (nombre, porcentaje, base, importe) => [
         ' ',

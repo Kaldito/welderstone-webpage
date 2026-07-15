@@ -58,3 +58,30 @@ test('el documento existente de artículo se puede generar completo', async () =
     assert.equal(buffer.subarray(0, 5).toString(), '%PDF-');
     assert.ok(buffer.length > 1000);
 });
+
+test('un artículo legado sin materiales genera PDF con desglose y aviso', async () => {
+    const documento = construirDocumento(
+        {
+            Codigo: 'VB1123-1530',
+            descripcion: 'Producto legado sin BOM capturado',
+            ManoObGeneral: 87,
+            HerramientaMenor: 3,
+            PorcentajeGeneral: 10,
+            iva: 16,
+        },
+        [],
+        {
+            costoMateriales: 927.4,
+            manoObra: 806.84,
+            herramientaMenor: 24.21,
+            indirectos: 175.84,
+            subtotal: 1934.28,
+            ivaMonto: 309.48,
+            total: 2243.76,
+        },
+        null
+    );
+    const buffer = await generar(documento);
+    assert.equal(buffer.subarray(0, 5).toString(), '%PDF-');
+    assert.ok(buffer.length > 1000);
+});

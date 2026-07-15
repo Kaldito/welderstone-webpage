@@ -64,6 +64,11 @@
                       </tr>
                     </thead>
                     <tbody>
+                      <% if (materialesFormateados.length === 0) { %>
+                        <tr>
+                          <td colspan="6" class="text-center fst-italic">Detalle de materiales no disponible para este artículo</td>
+                        </tr>
+                      <% } %>
                       <% materialesFormateados.forEach((m) => { %>
                         <tr>
                           <td><%= m.codigo %></td>
