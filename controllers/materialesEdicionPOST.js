@@ -10,10 +10,11 @@ module.exports = async (req, res) => {
             // Caso de múltiples materiales con bulkWrite
             const materialBulkOps = obj_ids.map((id, i) => {
                 const params = {};
+                const precio = req.body.PrecioUnitario ? parseFloat(req.body.PrecioUnitario[i]) : NaN;
                 if (req.body.Descripcion && req.body.Descripcion[i] !== '') params.Descripcion = req.body.Descripcion[i];
                 if (req.body.Codigo && req.body.Codigo[i] !== '') params.Codigo = req.body.Codigo[i];
                 if (req.body.Unidad && req.body.Unidad[i] !== '') params.Unidad = req.body.Unidad[i];
-                if (req.body.PrecioUnitario && req.body.PrecioUnitario[i] !== '') params.PrecioUnitario = parseFloat(req.body.PrecioUnitario[i]);
+                if (precio >= 0) params.PrecioUnitario = precio; // descarta vacío, NaN y negativos
                 if (req.body.Familia && req.body.Familia[i] !== '') params.Familia = req.body.Familia[i];
                 if (req.body.SubFam && req.body.SubFam[i] !== '') params.SubFam = req.body.SubFam[i];
                 return {
@@ -27,10 +28,11 @@ module.exports = async (req, res) => {
         } else {
             // Caso de un solo material
             const params = {};
+            const precio = parseFloat(req.body.PrecioUnitario);
             if (req.body.Descripcion !== '') params.Descripcion = req.body.Descripcion;
             if (req.body.Codigo !== '') params.Codigo = req.body.Codigo;
             if (req.body.Unidad !== '') params.Unidad = req.body.Unidad;
-            if (req.body.PrecioUnitario !== '') params.PrecioUnitario = parseFloat(req.body.PrecioUnitario);
+            if (precio >= 0) params.PrecioUnitario = precio; // descarta vacío, NaN y negativos
             if (req.body.Familia !== '') params.Familia = req.body.Familia;
             if (req.body.SubFam !== '') params.SubFam = req.body.SubFam;
             if (Object.keys(params).length > 0) {

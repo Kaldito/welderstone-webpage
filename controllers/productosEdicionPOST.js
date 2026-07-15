@@ -1,315 +1,144 @@
 const Producto = require('../models/Productos.js');
-const path = require('path');
 const Cart = require('../models/Cart');
 const AWS = require('aws-sdk');
 const { calcularPrecio, sincronizarCarritos } = require('../services/precios');
 
+// Junta las especificaciones fijas del formulario con las agregadas
+// dinámicamente (hiddenEspecificacionesNombre[i]/Desc[i]) en arrays paralelos.
+function unirEspecificaciones(body) {
+    const normalizar = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
+    const nombres = normalizar(body.especificacionesNombre);
+    const descs = normalizar(body.especificacionesDesc);
+
+    const dinNombres = {};
+    const dinDescs = {};
+    Object.keys(body).forEach((key) => {
+        const m = key.match(/^hiddenEspecificaciones(Nombre|Desc)\[(.*?)\]$/);
+        if (m) {
+            (m[1] === 'Nombre' ? dinNombres : dinDescs)[m[2]] = body[key];
+        }
+    });
+
+    Object.keys(dinNombres)
+        .sort((a, b) => a - b)
+        .forEach((i) => {
+            if (dinNombres[i] && dinDescs[i]) {
+                nombres.push(dinNombres[i]);
+                descs.push(dinDescs[i]);
+            }
+        });
+
+    return { nombres, descs };
+}
+
 module.exports = async (req, res) => {
-    console.log("req.body",req.body)
-
-
-    const body = {...req.body,}
-      console.log(body.especificacionesNombre)
-      
-      // Function to merge and order specifications
-      function mergeAndOrderSpecifications(body) {
-        // Extract dynamic specifications
-        const dynamicNames = {};
-        const dynamicDescs = {};
-      
-        Object.keys(body).forEach(key => {
-          if (key.startsWith('hiddenEspecificacionesNombre[')) {
-            const index = key.match(/\[(.*?)\]/)[1];
-            dynamicNames[index] = body[key];
-          } else if (key.startsWith('hiddenEspecificacionesDesc[')) {
-            const index = key.match(/\[(.*?)\]/)[1];
-            dynamicDescs[index] = body[key];
-          }
-        });
-      
-        // Sort and merge dynamic specifications with existing ones
-        const indices = Object.keys(dynamicNames).sort((a, b) => a - b);
-      
-        indices.forEach(index => {
-          if (dynamicNames[index] && dynamicDescs[index]) {
-            body.especificacionesNombre.push(dynamicNames[index]);
-            body.especificacionesDesc.push(dynamicDescs[index]);
-          }
-        });
-      
-        return body;
-    }
-
-      
-      // Apply function to req.body
-      const mergedBody = mergeAndOrderSpecifications(body);
-      
-      console.log(mergedBody.especificacionesNombre);
-
-
-
-
-
-    if (req.body.Familia !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { Familia: req.body.Familia } }
-        );
-    }
-
-    if (req.body.descripcion !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { descripcion: req.body.descripcion } }
-        );
-    }
-    if (req.body.Codigo !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { Codigo: req.body.Codigo } }
-        );
-    }
-    if (req.body.unidad !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { unidad: req.body.unidad } }
-        );
-    }
-
-    if (req.body.ManoObGeneral !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { ManoObGeneral: req.body.ManoObGeneral } }
-        );
-    }
-    if (req.body.HerramientaMenor !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { HerramientaMenor: req.body.HerramientaMenor } }
-        );
-    }
-
-    if (req.body.PorcentajeGeneral !== '') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { PorcentajeGeneral: req.body.PorcentajeGeneral } }
-        );
-    }
-
-    // console.log(req.body.Activo)
-    if (req.body.Activo === 'true') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { Activo: true } }
-        );
-    } else if (req.body.Activo !== 'true') {
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { Activo: false } }
-        );
-    }
-    if (req.body.Iva !== '') {
-        const IvaEditar = Number(req.body.Iva);
-
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $set: { iva: IvaEditar } }
-        );
-    }
-
-    await Producto.updateOne(
-        { _id: req.body.id },
-        { $unset: { especificacionesNombre: 1 } },
-        { multi: true }
-    );
-
-    await Producto.updateOne(
-        { _id: req.body.id },
-        { $set: { especificacionesNombre: req.body.especificacionesNombre } }
-    );
-
-    await Producto.updateOne(
-        { _id: req.body.id },
-        { $unset: { especificacionesDesc: 1 } },
-        { multi: true }
-    );
-
-    await Producto.updateOne(
-        { _id: req.body.id },
-        { $set: { especificacionesDesc: req.body.especificacionesDesc } }
-    );
-
-// Obtener los IDs y cantidades desde el formulario
-const materialIds = req.body['MaterialesProductos[_id][]'] || [];
-const cantidades = req.body['MaterialesProductos[cantidad][]'] || [];
-
-// Limpiar MaterialesProductos existentes
-await Producto.updateOne(
-    { _id: req.body.id },
-    { $unset: { MaterialesProductos: 1 } }
-);
-
-// Preparar el nuevo array de MaterialesProductos
-const nuevosMateriales = [];
-for (let i = 0; i < materialIds.length; i++) {
-    const cantidad = parseFloat(cantidades[i]) || 0;
-    if (cantidad > 0) {
-        nuevosMateriales.push({
-            material: materialIds[i], // Referencia al _id del material
-            cantidad: cantidad
-        });
-    }
-}
-
-// Actualizar MaterialesProductos con los nuevos valores
-if (nuevosMateriales.length > 0) {
-    await Producto.updateOne(
-        { _id: req.body.id },
-        { $set: { MaterialesProductos: nuevosMateriales } }
-    );
-}
-
-
-// Recalcular el precio con el BOM y los porcentajes ya actualizados,
-// y reflejarlo en los carritos activos
-const producto = await Producto.findOne({ _id: req.body.id }).populate(
-    'MaterialesProductos.material',
-    'PrecioUnitario'
-);
-const precioFinal = calcularPrecio(producto);
-await Producto.updateOne(
-    { _id: req.body.id },
-    { $set: { precio: precioFinal } }
-);
-await sincronizarCarritos(producto, precioFinal);
-
-
-
-
-   AWS.config.update({
-    accessKeyId: process.env.accessKeyId,
-    secretAccessKey: process.env.secretAccessKey,
-});
-
-const s3 = new AWS.S3();
-
-try {
-    const uploadImage = async (image, key) => {
-        const uploadParams = {
-            Bucket: 'welderstonebucket', // Reemplaza con el nombre de tu bucket en AWS S3
-            Key: 'Imagenes/' + key,
-            Body: image.data,
+    try {
+        const id = req.body.id;
+        const numero = (v) => {
+            const n = parseFloat(v);
+            return isNaN(n) ? undefined : n;
         };
 
-        await s3.upload(uploadParams).promise();
-    };
+        // --- 1. Todos los campos simples en UN solo update (antes ~10 updateOne) ---
+        const set = {};
+        if (req.body.Familia) set.Familia = req.body.Familia;
+        if (req.body.descripcion !== '') set.descripcion = req.body.descripcion;
+        if (req.body.Codigo !== '') set.Codigo = req.body.Codigo;
+        if (req.body.unidad !== '') set.unidad = req.body.unidad;
+        if (req.body.nombre !== '') set.nombre = req.body.nombre;
+        if (numero(req.body.ManoObGeneral) !== undefined) set.ManoObGeneral = numero(req.body.ManoObGeneral);
+        if (numero(req.body.HerramientaMenor) !== undefined) set.HerramientaMenor = numero(req.body.HerramientaMenor);
+        if (numero(req.body.PorcentajeGeneral) !== undefined) set.PorcentajeGeneral = numero(req.body.PorcentajeGeneral);
+        if (numero(req.body.Iva) !== undefined) set.iva = numero(req.body.Iva);
+        set.Activo = req.body.Activo === 'true';
 
-    const image = req.files.image;
-    const imageKey = req.body.id + image.name;
+        const especificaciones = unirEspecificaciones(req.body);
+        set.especificacionesNombre = especificaciones.nombres;
+        set.especificacionesDesc = especificaciones.descs;
 
-    await uploadImage(image, imageKey);
+        // BOM nuevo desde el formulario (solo cantidades > 0)
+        const materialIds = [].concat(req.body['MaterialesProductos[_id][]'] || []);
+        const cantidades = [].concat(req.body['MaterialesProductos[cantidad][]'] || []);
+        const nuevosMateriales = [];
+        for (let i = 0; i < materialIds.length; i++) {
+            const cantidad = parseFloat(cantidades[i]) || 0;
+            if (cantidad > 0) {
+                nuevosMateriales.push({ material: materialIds[i], cantidad });
+            }
+        }
+        set.MaterialesProductos = nuevosMateriales;
 
-    await Producto.updateOne(
-        { _id: req.body.id },
-        { $set: { image: 'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + imageKey } }
-    );
-    await Cart.updateMany(
-        { idProducto: req.body.id },
-        { $set: { image: 'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + imageKey } }
-    );
-}catch (error) {}
-//Segundo try
-try {
+        await Producto.updateOne({ _id: id }, { $set: set });
 
-    //console.log(req.body.image2)
-    if (req.body.image2 === undefined) {
-        await Producto.updateMany(
-            { _id: req.body.id },
-            { $set: { image2: [] } }
+        // --- 2. Recalcular precio con el BOM/porcentajes ya guardados y
+        //        reflejarlo en carritos (nombre incluido) ---
+        const producto = await Producto.findOne({ _id: id }).populate(
+            'MaterialesProductos.material',
+            'PrecioUnitario'
         );
-    }
-
-    if (req.body.image2 !== undefined) {
-        await Producto.updateMany(
-            { _id: req.body.id },
-            { $set: { image2: [] } }
+        const precioFinal = calcularPrecio(producto);
+        await Producto.updateOne({ _id: id }, { $set: { precio: precioFinal } });
+        await sincronizarCarritos(producto, precioFinal);
+        await Cart.updateMany(
+            { idProducto: id },
+            { $set: { nombre: producto.nombre } }
         );
-        const images = Array.isArray(req.body.image2)
-            ? req.body.image2
-            : [req.body.image2];
 
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $push: { image2: { $each: images } } }
-        );
-    }
+        // --- 3. Imágenes ---
+        AWS.config.update({
+            accessKeyId: process.env.accessKeyId,
+            secretAccessKey: process.env.secretAccessKey,
+        });
+        const s3 = new AWS.S3();
+        const subirImagen = async (image, key) => {
+            const uploadParams = {
+                Bucket: 'welderstonebucket',
+                Key: 'Imagenes/' + key,
+                Body: image.data,
+            };
+            await s3.upload(uploadParams).promise();
+            return 'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + key;
+        };
 
-    if (req.files !== undefined) {
-        const updatedFiles = req.files;
-        const images = [];
-        
-        if (Array.isArray(updatedFiles.image2)) {
-            // Multiple images
-            for (let i = 0; i < updatedFiles.image2.length; i++) {
-                const image = updatedFiles.image2[i];
-                if (image.data !== null) {
-                    const imageKey = req.body.id + image.name;
-                    const uploadParams = {
-                        Bucket: 'welderstonebucket',
-                        Key: 'Imagenes/' + imageKey,
-                        Body: image.data,
-                    };
-                    await s3.upload(uploadParams).promise();
-                    images.push(
-                        'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + imageKey
+        // Imagen principal nueva (si se subió)
+        if (req.files && req.files.image) {
+            try {
+                const url = await subirImagen(req.files.image, id + req.files.image.name);
+                await Producto.updateOne({ _id: id }, { $set: { image: url } });
+                await Cart.updateMany({ idProducto: id }, { $set: { image: url } });
+            } catch (error) {
+                console.error('Error subiendo imagen principal a S3:', error);
+            }
+        }
+
+        // Imágenes adicionales: se reconstruye image2 con las conservadas
+        // (hidden inputs) más las recién subidas
+        try {
+            const conservadas = [].concat(req.body.image2 || []);
+            await Producto.updateOne({ _id: id }, { $set: { image2: conservadas } });
+
+            if (req.files && req.files.image2) {
+                const archivos = [].concat(req.files.image2);
+                const nuevas = [];
+                for (const image of archivos) {
+                    if (image && image.data) {
+                        nuevas.push(await subirImagen(image, id + image.name));
+                    }
+                }
+                if (nuevas.length > 0) {
+                    await Producto.updateOne(
+                        { _id: id },
+                        { $push: { image2: { $each: nuevas } } }
                     );
                 }
             }
-        } else {
-            // Single image
-            const image = updatedFiles.image2;
-            if (image.data !== null) {
-                const imageKey = req.body.id + image.name;
-                const uploadParams = {
-                    Bucket: 'welderstonebucket',
-                    Key: 'Imagenes/' + imageKey,
-                    Body: image.data,
-                };
-                await s3.upload(uploadParams).promise();
-                images.push(
-                    'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + imageKey
-                );
-            }
-        }
-
-        await Producto.updateOne(
-            { _id: req.body.id },
-            { $push: { image2: { $each: images } } }
-        );
-    }
-
-}catch (error) {
-    } finally {
-        if (req.body.nombre !== '') {
-            await Producto.updateOne(
-                { _id: req.body.id },
-                { $set: { nombre: req.body.nombre } }
-            );
-            await Cart.updateMany(
-                { idProducto: req.body.id },
-                { $set: { nombre: req.body.nombre } }
-            );
+        } catch (error) {
+            console.error('Error subiendo imágenes adicionales a S3:', error);
         }
 
         res.redirect('/productos');
+    } catch (error) {
+        console.error('Error al editar producto:', error);
+        res.redirect('/productos');
     }
 };
-
-
-
-
-
-
-/*
-
-*/

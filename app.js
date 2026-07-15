@@ -195,12 +195,10 @@ const materialesAgregarPOST = require('./controllers/materialesAgregarPOST');
 const materialesBusqueda = require('./controllers/materialesBusqueda');
 const productosEdicionPOST = require('./controllers/productosEdicionPOST');
 const productosAgregarPOST = require('./controllers/productosAgregarPOST');
-const productosEdicionMaterialesPOST = require('./controllers/productosEdicionMateriales');
 const materialBorrar = require('./controllers/materialBorrar');
 const aboutGET = require('./controllers/about');
 const productoGET = require('./controllers/productoGET');
 const productoBorrar = require('./controllers/productoBorrar');
-const productosEMPOST = require('./controllers/productosEMPost');
 const getProducts = require('./controllers/GetProducts');
 const getProductsCart = require('./controllers/GetProductsCart');
 const addProductCart = require('./controllers/AddProductCart');
@@ -476,10 +474,11 @@ app.get('/about', aboutGET);
 app.get('/login/:status', loginController);
 app.get('/logout', logoutController);
 app.get('/productos', nocache, productosGET);
-app.get('/productos/:id', productoGET); // error
+// la ruta específica va antes que la genérica /productos/:id
+app.get('/productos/editar/:Id', nocache, productoEditarGet);
+app.get('/productos/:id', productoGET);
 app.get('/materiales/:status', nocache, materialesGET);
 app.get('/tienda/busqueda/:filtro', tiendaFiltros);
-app.get('/productos/editar/:Id', nocache, productoEditarGet);
 app.get('/data-form', dataFormGET);
 app.get('/FacturaApi',FacturaApi)
 app.post('/FacturApiPost',FacturApiPost)
@@ -599,8 +598,6 @@ app.use('/SubFamiliaPrecio', SubFamiliaPrecio);
 // - Productos
 app.post('/productos/edicion', productosEdicionPOST);
 app.post('/productos/agregar', productosAgregarPOST);
-app.post('/productos/EditarMateriales', productosEMPOST);
-app.get('/productos/MaterialesEdicion/:id', productosEdicionMaterialesPOST);
 app.use('/productos/borrar/:id', productoBorrar);
 app.get('/AuthArticulos', AuthArticulos);
 app.post('/AuthArticulosPost', AuthArticulosPost);

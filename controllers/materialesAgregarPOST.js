@@ -1,21 +1,30 @@
 const material = require('../models/materiales.js');
-const Producto = require('../models/Productos.js');
 
+// Alta de material. Valida lo mínimo indispensable: código único y no vacío,
+// descripción presente y precio numérico >= 0. /materiales/false muestra el
+// aviso de error en el panel.
 module.exports = async (req, res) => {
-    const BusquedaCodigo = await material
-        .find({ Codigo: req.body.Codigo })
-        .count();
-    if (BusquedaCodigo === 0) {
-        await material.create(req.body);
-        await material.updateOne(
-            { Descripcion: req.body.Descripcion },
-            { Codigo: req.body.Codigo.trim() }
-        );
+    const { Descripcion, Unidad, Familia, SubFam } = req.body;
+    const Codigo = (req.body.Codigo || '').trim();
+    const precio = parseFloat(req.body.PrecioUnitario);
 
-        res.redirect('/materiales/true');
-    } else if (BusquedaCodigo === 1) {
-        // console.log("ya creado");
-
-        res.redirect('/materiales/false');
+    if (!Codigo || !Descripcion || !(precio >= 0)) {
+        return res.redirect('/materiales/false');
     }
+
+    const existe = await material.countDocuments({ Codigo });
+    if (existe > 0) {
+        return res.redirect('/materiales/false');
+    }
+
+    await material.create({
+        Descripcion,
+        Codigo,
+        Unidad,
+        PrecioUnitario: Math.round(precio * 100) / 100,
+        Familia,
+        SubFam,
+    });
+
+    res.redirect('/materiales/true');
 };
