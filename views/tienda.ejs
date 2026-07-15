@@ -40,69 +40,82 @@
             <% for (var a = 0; a < productos.length; a++) { %>
                 <% if(productos[a].Activo === true ) { %>
                     <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2 mb-4">
-                        <a href="/productos/<%=productos[a]._id%>">
-                            <div class="card h-100" style="overflow: hidden">
+                        <div class="card h-100" style="overflow: hidden">
+                            <a href="/productos/<%=productos[a]._id%>" aria-label="Ver <%=productos[a].nombre%>">
                                 <!-- Imagen -->
                                 <div style="height: 25vh; display: flex; justify-content: center; align-items: center;">
                                     <img src="<%=productos[a].image%>" style="max-height: 100%; max-width: 100%; object-fit: contain; border-radius: 0;" alt="Product" />
                                 </div>
-                                <!-- Cuerpo de la card -->
-                                <div class="card-body">
-                                    <!-- Nombre del producto -->
+                            </a>
+                            <!-- Cuerpo de la card -->
+                            <div class="card-body">
+                                <!-- Nombre del producto -->
+                                <a href="/productos/<%=productos[a]._id%>" class="text-decoration-none text-dark">
                                     <h4 class="card-title"><%=productos[a].nombre%></h4>
-                                    <form action="/products-cart" method="POST">
-                                        <!-- El servidor lee nombre/precio/imagen de la BD -->
-                                        <input type="hidden" name="idProducto" value="<%=productos[a]._id%>" />
+                                </a>
+                                <form action="/products-cart" method="POST">
+                                    <!-- El servidor lee nombre/precio/imagen de la BD -->
+                                    <input type="hidden" name="idProducto" value="<%=productos[a]._id%>" />
 
-                                        <p class="card-text">
-                                            Precio: <span class="price">$<%= productos[a].precio.toFixed(2).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') %></span>
-                                        </p>
+                                    <p class="card-text">
+                                        Precio: <span class="price">$<%= Number(productos[a].precio || 0).toFixed(2).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') %></span>
+                                    </p>
 
-                                        <% if(loggedIn) { %>
-                                            <button type="submit" class="btn btn-danger w-100 edit" id="<%=productos[a].nombre%>">
-                                                <i class="fa-solid fa-cart-shopping me-2 edit"></i>
-                                                <% for (let b = 0; b < cart.length; b++) { %>
-                                                    <% if(cart[b].nombre === productos[a].nombre && cart[b].UsuarioId === IdUsuario){ %>
-                                                        Agregado
-                                                    <% } else { %>
-                                                    <% } %>
+                                    <% if(loggedIn) { %>
+                                        <button type="submit" class="btn btn-danger w-100">
+                                            <i class="fa-solid fa-cart-shopping me-2"></i>
+                                            <% for (let b = 0; b < cart.length; b++) { %>
+                                                <% if(String(cart[b].idProducto) === String(productos[a]._id)){ %>
+                                                    Agregado
                                                 <% } %>
-                                            </button>
-                                        <% } %>
+                                            <% } %>
+                                        </button>
+                                    <% } %>
 
-                                        <% if(!loggedIn) { %>
-                                            <a href="/login/welderstone" class="btn btn-danger w-100 edit">
-                                                <i class="fa-solid fa-cart-shopping me-2 edit white-icon"></i>
-                                            </a>
-                                        <% } %>
-                                    </form>
-                                </div>
+                                    <% if(!loggedIn) { %>
+                                        <a href="/login/welderstone" class="btn btn-danger w-100">
+                                            <i class="fa-solid fa-cart-shopping me-2 white-icon"></i>
+                                        </a>
+                                    <% } %>
+                                </form>
                             </div>
-                        </a>
+                        </div>
                     </div>
                 <% } %>
             <% } %>
         </div>
+
+        <% if(totalPages > 1) { %>
+            <nav aria-label="Paginación de productos" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    <% const separador = basePaginacion.includes('?') ? '&' : '?'; %>
+                    <li class="page-item <%= currentPage <= 1 ? 'disabled' : '' %>">
+                        <a class="page-link" href="<%=basePaginacion%><%=separador%>page=<%=currentPage - 1%>">Anterior</a>
+                    </li>
+                    <% for(let pagina = 1; pagina <= totalPages; pagina++) { %>
+                        <li class="page-item <%= pagina === currentPage ? 'active' : '' %>">
+                            <a class="page-link" href="<%=basePaginacion%><%=separador%>page=<%=pagina%>"><%=pagina%></a>
+                        </li>
+                    <% } %>
+                    <li class="page-item <%= currentPage >= totalPages ? 'disabled' : '' %>">
+                        <a class="page-link" href="<%=basePaginacion%><%=separador%>page=<%=currentPage + 1%>">Siguiente</a>
+                    </li>
+                </ul>
+            </nav>
+        <% } %>
     </section>
 
     <%- include('layouts/whatsapp-btn') -%>
 
-    <script>
-        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-        const tooltipList = [...tooltipTriggerList].map((tooltipTriggerEl) => new bootstrap.Tooltip(tooltipTriggerEl));
-    </script>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.12.4/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
-    <script src="/js/tiendaHide.js"></script>
+    <script>
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        [...tooltipTriggerList].forEach((elemento) => new bootstrap.Tooltip(elemento));
+    </script>
     <script src="https://kit.fontawesome.com/360b0549be.js" crossorigin="anonymous"></script>
     <script src="/js/whatsapp-btn.js"></script>
     <script src="/js/tiendaTabs.js"></script>
-    <script>
-        // Inicializa los toasts
-        var toastEl = document.getElementById('toastContainer');
-        var toast = new bootstrap.Toast(toastEl.querySelector('.toast'));
-        toast.show();
-    </script>
 </body>
 </html>
 

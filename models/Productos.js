@@ -36,6 +36,10 @@ const ProductoSchema = new Schema(
     }
 );
 
+// Consultas reales de la tienda: catálogo activo por fecha y por familia.
+ProductoSchema.index({ Activo: 1, createdAt: -1 });
+ProductoSchema.index({ Activo: 1, familia: 1, createdAt: -1 });
+
 ProductoSchema.plugin(mongoosePaginate);
 const Producto = mongoose.model('Producto', ProductoSchema);
 module.exports = Producto;

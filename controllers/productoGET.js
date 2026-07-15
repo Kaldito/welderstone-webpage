@@ -1,5 +1,6 @@
 const Producto = require('../models/Productos.js');
 const Cart = require('../models/Cart');
+const mongoose = require('mongoose');
 
 module.exports = async (req, res) => {
     let role = 'viewer';
@@ -11,7 +12,15 @@ module.exports = async (req, res) => {
         var IdUsuario = req.session.passport.user.id;
     }
 
-    const productoDoc = await Producto.findOne({ _id: req.params.id });
+    if (!mongoose.isValidObjectId(req.params.id)) {
+        return res.status(404).render('notfound');
+    }
+
+    const productoDoc = await Producto.findOne({
+        _id: req.params.id,
+        Activo: true,
+    });
+    if (!productoDoc) return res.status(404).render('notfound');
 
     const familias = [];
 
@@ -30,7 +39,9 @@ module.exports = async (req, res) => {
         .sort({ createdAt: -1 })
         .limit(6);
 
-    const cart = await Cart.find({});
+    const cart = IdUsuario
+        ? await Cart.find({ UsuarioId: IdUsuario })
+        : [];
 
     if (IdUsuario != undefined) {
         res.render('producto', {
