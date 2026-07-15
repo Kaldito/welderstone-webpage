@@ -1,5 +1,15 @@
 // ---------------- PACKAGES ---------------- //
 require('dotenv').config();
+const dns = require('dns');
+
+// Algunos routers (incluido el GPON local) rechazan consultas SRV de Node.
+// Si DNS_SERVERS está configurado, c-ares usa esos resolvedores para Atlas.
+const dnsServers = process.env.DNS_SERVERS
+    ?.split(',')
+    .map((server) => server.trim())
+    .filter(Boolean);
+if (dnsServers?.length) dns.setServers(dnsServers);
+
 const express = require('express');
 const mongoose = require('mongoose');
 const bodyParser = require('body-parser');
@@ -175,7 +185,6 @@ passport.use(
 
 // ---------------- DATABASE ---------------- //
 mongoose.set('strictQuery', true);
-mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true });
 
 // mongodb://localhost:27017/Woolderstone
 /// /mongodb+srv://NoLeDeboANadie:rickygei@noledeboanadie.i6p3wc9.mongodb.net/Woolderstone
@@ -637,6 +646,18 @@ app.get('/popup6/:id', async (req, res) => {
 
 app.use((req, res) => res.render('notfound'));
 
-app.listen(3000, () => {
-    console.log('App listening on port 3000');
-});
+const PORT = process.env.PORT || 3000;
+
+// No abrir el puerto hasta confirmar que MongoDB está disponible. Antes la
+// app anunciaba que estaba lista y después caía por una promesa rechazada.
+mongoose
+    .connect(process.env.MONGO_URL, { useNewUrlParser: true })
+    .then(() => {
+        app.listen(PORT, () => {
+            console.log(`App listening on port ${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error('No se pudo conectar con MongoDB:', error.message);
+        process.exitCode = 1;
+    });
