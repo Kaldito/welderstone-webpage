@@ -65,10 +65,10 @@
                     <i class="f-icon fa-brands fa-facebook"></i>
                 </a>
 
-                <!-- Icono de carrito de compras -->
+                <!-- Icono de carrito de compras (el globo lo prende/apaga js/carrito.js sin recargar) -->
                 <a class="nav-link ms-4 right-icons hide-sm" href="/cart">
-                    <% if(cantidad >0 && loggedIn) { %> 
-                        <div class="circle"></div>
+                    <% if(loggedIn) { %>
+                        <div class="circle" id="nav-carrito-globo" <% if(!(cantidad > 0)) { %>style="display: none"<% } %>></div>
                     <% } %>
 
                     <i class="f-icon fa-solid fa-cart-shopping"></i>

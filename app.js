@@ -594,6 +594,13 @@ async function cerrarServidor() {
 }
 
 if (require.main === module) {
+    // Una promesa rechazada fuera de una ruta (tareas en segundo plano,
+    // callbacks sueltos) tiraba el proceso completo: nginx respondía
+    // 502 a todos los usuarios. Se registra el error y se sigue operando.
+    process.on('unhandledRejection', (error) => {
+        console.error('Promesa rechazada sin manejar:', error);
+    });
+
     iniciarServidor().catch((error) => {
         console.error('No se pudo conectar con MongoDB:', error.message);
         process.exitCode = 1;

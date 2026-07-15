@@ -1,8 +1,10 @@
 const Cart = require('../models/Cart');
+const { esperaJson, resumenCarrito } = require('../services/carrito');
 
 // Ajusta un renglón del carrito del usuario: ?query=add | del | delete.
 // El :productId de la ruta es el idProducto. La cantidad se lee de la BD,
-// no del formulario, y siempre se responde una sola vez.
+// no del formulario. Con fetch responde JSON con el nuevo estado del
+// renglón y del carrito; sin JS conserva la redirección a /cart.
 const putProduct = async (req, res) => {
     const { productId } = req.params;
     const { query } = req.query;
@@ -12,6 +14,11 @@ const putProduct = async (req, res) => {
     const enCarrito = await Cart.findOne(filtro);
 
     if (!enCarrito) {
+        if (esperaJson(req)) {
+            return res
+                .status(404)
+                .json({ ok: false, error: 'El producto no está en el carrito' });
+        }
         return res.redirect('/cart');
     }
 
@@ -25,6 +32,21 @@ const putProduct = async (req, res) => {
         }
     } else if (query === 'delete') {
         await Cart.deleteOne(filtro);
+    } else if (esperaJson(req)) {
+        return res.status(400).json({ ok: false, error: 'Acción no válida' });
+    }
+
+    if (esperaJson(req)) {
+        const [renglon, resumen] = await Promise.all([
+            Cart.findOne(filtro).lean(),
+            resumenCarrito(IdUsuario),
+        ]);
+        return res.json({
+            ok: true,
+            amount: renglon ? renglon.amount : 0,
+            subtotal: renglon ? (renglon.precio || 0) * renglon.amount : 0,
+            ...resumen,
+        });
     }
 
     return res.redirect('/cart');

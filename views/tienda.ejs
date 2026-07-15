@@ -62,13 +62,9 @@
                                     </p>
 
                                     <% if(loggedIn) { %>
+                                        <% const enCarrito = cart.some((linea) => String(linea.idProducto) === String(productos[a]._id)); %>
                                         <button type="submit" class="btn btn-danger w-100">
-                                            <i class="fa-solid fa-cart-shopping me-2"></i>
-                                            <% for (let b = 0; b < cart.length; b++) { %>
-                                                <% if(String(cart[b].idProducto) === String(productos[a]._id)){ %>
-                                                    Agregado
-                                                <% } %>
-                                            <% } %>
+                                            <i class="fa-solid fa-cart-shopping me-2"></i><span class="js-estado-carrito"><%= enCarrito ? 'Agregado' : '' %></span>
                                         </button>
                                     <% } %>
 
@@ -116,6 +112,7 @@
     <script src="https://kit.fontawesome.com/360b0549be.js" crossorigin="anonymous"></script>
     <script src="/js/whatsapp-btn.js"></script>
     <script src="/js/tiendaTabs.js"></script>
+    <script src="/js/carrito.js"></script>
 </body>
 </html>
 
