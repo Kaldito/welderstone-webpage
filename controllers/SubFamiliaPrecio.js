@@ -1,7 +1,6 @@
 const Material = require('../models/materiales.js');
-const Producto = require('../models/Productos.js');
-const Cart = require('../models/Cart');
 const path = require('path');
+const { recalcularPorMateriales } = require('../services/precios');
 
 module.exports = async (req, res) => {
     const { SubFamiliaPrecio, SubFamiliaPrecioEleccion, porcentaje, accion } = req.body;
@@ -41,73 +40,8 @@ module.exports = async (req, res) => {
             return res.status(400).send('Opción de actualización inválida');
         }
 
-        // **Paso 2: Encontrar productos afectados**
-        const productosAfectados = await Producto.find({
-            'MaterialesProductos.material': { $in: updatedMaterialIds }
-        }).populate({
-            path: 'MaterialesProductos.material',
-            select: 'PrecioUnitario' // Solo cargar el campo necesario
-        });
-
-        // **Paso 3: Recalcular precios y preparar actualizaciones**
-        const bulkUpdateOperations = [];
-        const cartUpdates = {};
-
-        for (const producto of productosAfectados) {
-            let suma = 0;
-            // Calcular costo total de los materiales
-            for (const mp of producto.MaterialesProductos) {
-                const material = mp.material;
-                const cantidad = mp.cantidad || 0; // Valor por defecto
-                if (material && material.PrecioUnitario >= 0) {
-                    suma += cantidad * material.PrecioUnitario;
-                }
-            }
-
-            // Aplicar cálculos adicionales con valores por defecto
-            let x = suma;
-            const ManoObGeneral = producto.ManoObGeneral || 0;
-            const HerramientaMenor = producto.HerramientaMenor || 0;
-            const PorcentajeGeneral = producto.PorcentajeGeneral || 0;
-            const iva = producto.iva || 0;
-
-            const herrMenor = (ManoObGeneral * x) / 100;
-            x = (ManoObGeneral * x) / 100 + x;
-            const y = (herrMenor * HerramientaMenor) / 100;
-            x = x + y;
-            x = (PorcentajeGeneral * x) / 100 + x;
-
-            // Calcular subtotal con IVA
-            let subTotal = Number(x.toFixed(2));
-            subTotal += subTotal * (iva / 100);
-            subTotal = Number(subTotal.toFixed(2));
-
-            // Preparar actualización del producto
-            bulkUpdateOperations.push({
-                updateOne: {
-                    filter: { _id: producto._id },
-                    update: { $set: { precio: subTotal } }
-                }
-            });
-
-            // Agrupar actualizaciones del carrito por nombre
-            if (producto.nombre) {
-                cartUpdates[producto.nombre] = subTotal;
-            }
-        }
-
-        // **Paso 4: Ejecutar actualizaciones en masa**
-        if (bulkUpdateOperations.length > 0) {
-            await Producto.bulkWrite(bulkUpdateOperations);
-        }
-
-        // Actualizar el carrito de forma eficiente
-        for (const [nombre, precio] of Object.entries(cartUpdates)) {
-            await Cart.updateMany(
-                { nombre },
-                { $set: { precio } }
-            );
-        }
+        // **Paso 2: Recalcular productos afectados y sincronizar carritos**
+        await recalcularPorMateriales(updatedMaterialIds);
 
         res.redirect('/materiales/true');
     } catch (error) {

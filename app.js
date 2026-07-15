@@ -52,6 +52,10 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
+// roles, loggedIn, IdUsuario y cantidad (carrito) disponibles en todas las vistas
+const { localesUsuario } = require('./middleware/auth');
+app.use(localesUsuario);
+
 // -------------- PASSPORT CONFIG -------------- //
 passport.use(User.createStrategy());
 passport.serializeUser(function (user, cb) {
@@ -460,19 +464,6 @@ app.get('/feedback', async function (request, response) {
 app.use('/notificar', (req, res) => {
     console.log('notificar');
 });
-
-global.cantidad = null;
-app.use(async (req, res, next) => {
-    if (req.session?.passport?.user != undefined) {
-        const IdUsuario = req.session.passport.user.id;
-        global.cantidad = await Cart.find({ UsuarioId: IdUsuario }).count();
-        // console.log(cantidad)
-        next();
-    } else {
-        next();
-    }
-});
-// multiplicar por la cantidad del producto
 
 const tiendaBusqueda = require('./controllers/tiendaBusqueda');
 const tiendaFiltros = require('./controllers/tiendaFiltros');

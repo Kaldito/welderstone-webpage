@@ -1,7 +1,6 @@
 const material = require('../models/materiales.js');
-const Producto = require('../models/Productos.js');
 const path = require('path');
-const Cart = require('../models/Cart');
+const { recalcularPorMateriales } = require('../services/precios');
 
 module.exports = async (req, res) => {
     console.log(req.body);
@@ -48,56 +47,10 @@ module.exports = async (req, res) => {
     }));
     await material.bulkWrite(materialUpdateOperations);
 
-    // 2. Actualizar los productos afectados
-    // Obtener los IDs de los materiales actualizados
+    // 2. Recalcular los productos afectados y sincronizar carritos
+    // (antes esta ruta no actualizaba los precios en los carritos activos)
     const updatedMaterialIds = materials.map(mat => mat._id);
-
-    // Encontrar productos que usan esos materiales y poblar los datos de materiales
-    const affectedProducts = await Producto.find({
-        'MaterialesProductos.material': { $in: updatedMaterialIds }
-    }).populate('MaterialesProductos.material', 'PrecioUnitario');
-
-    // Preparar operaciones de actualización para los productos
-    const bulkUpdateOperations = affectedProducts.map(product => {
-        // Calcular la suma de los costos de los materiales
-        let suma = 0;
-        product.MaterialesProductos.forEach(mp => {
-            if (mp.material && mp.material.PrecioUnitario >= 0) {
-                suma += mp.cantidad * mp.material.PrecioUnitario;
-            }
-        });
-
-        // Aplicar lógica de negocio para calcular el precio final
-        let precioFinal = suma;
-        let x = precioFinal;
-
-        // Mano de obra general y herramienta menor
-        const herrMenor = (product.ManoObGeneral * x) / 100;
-        x = (product.ManoObGeneral * x) / 100 + x;
-        const y = (herrMenor * (product.HerramientaMenor || 0)) / 100;
-        x = x + y;
-
-        // Porcentaje general
-        x = (product.PorcentajeGeneral * x) / 100 + x;
-
-        // Subtotal con IVA
-        let subTotal = Number(x.toFixed(2));
-        subTotal += subTotal * (product.iva / 100);
-        precioFinal = Number(subTotal.toFixed(2));
-
-        // Operación de actualización
-        return {
-            updateOne: {
-                filter: { _id: product._id },
-                update: { $set: { precio: precioFinal } }
-            }
-        };
-    });
-
-    // Ejecutar actualización en masa
-    if (bulkUpdateOperations.length > 0) {
-        await Producto.bulkWrite(bulkUpdateOperations);
-    }
+    await recalcularPorMateriales(updatedMaterialIds);
 
     res.redirect('/materiales/true');
 };

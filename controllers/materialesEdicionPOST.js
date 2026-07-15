@@ -1,6 +1,5 @@
 const Material = require('../models/materiales.js');
-const Producto = require('../models/Productos.js');
-const Cart = require('../models/Cart');
+const { recalcularPorMateriales } = require('../services/precios');
 
 module.exports = async (req, res) => {
     const obj_ids = req.body.id;
@@ -40,62 +39,10 @@ module.exports = async (req, res) => {
         }
     }
 
-    // Obtener los IDs de los materiales actualizados
-    const updatedMaterialIds = Array.isArray(obj_ids) ? obj_ids : [obj_ids];
-
-    // Encontrar productos afectados
-    const productosAfectados = await Producto.find({
-        'MaterialesProductos.material': { $in: updatedMaterialIds }
-    }).populate('MaterialesProductos.material');
-
-    // Preparar operaciones de actualización
-    const productBulkOps = [];
-    const cartUpdatePromises = [];
-
-    for (const producto of productosAfectados) {
-        let suma = 0;
-        for (const mp of producto.MaterialesProductos) {
-            const material = mp.material;
-            const cantidad = mp.cantidad;
-            suma += cantidad * material.PrecioUnitario;
-        }
-
-        let x = suma;
-        const HerrMenor = (producto.ManoObGeneral * x) / 100;
-        x = (producto.ManoObGeneral * x) / 100 + x;
-        const y = (HerrMenor * producto.HerramientaMenor) / 100;
-        x = x + y;
-        x = (producto.PorcentajeGeneral * x) / 100 + x;
-
-        let SubTotal = Number(x.toFixed(2));
-        SubTotal = SubTotal + SubTotal * (producto.iva / 100);
-        SubTotal = SubTotal.toFixed(2);
-
-        // Operación de actualización para el producto
-        productBulkOps.push({
-            updateOne: {
-                filter: { _id: producto._id },
-                update: { $set: { precio: SubTotal } }
-            }
-        });
-
-        // Promesa de actualización para los carritos
-        cartUpdatePromises.push(
-            Cart.updateMany(
-                { nombre: producto.nombre },
-                { $set: { precio: SubTotal } }
-            )
-        );
-    }
-
-    // Ejecutar actualizaciones de productos en masa
-    if (productBulkOps.length > 0) {
-        await Producto.bulkWrite(productBulkOps);
-    }
-
-    // Ejecutar actualizaciones de carritos en paralelo
-    if (cartUpdatePromises.length > 0) {
-        await Promise.all(cartUpdatePromises);
+    // Recalcular precios de los productos afectados y sincronizar carritos
+    if (obj_ids !== undefined) {
+        const updatedMaterialIds = Array.isArray(obj_ids) ? obj_ids : [obj_ids];
+        await recalcularPorMateriales(updatedMaterialIds);
     }
 
     res.redirect('/materiales/true');

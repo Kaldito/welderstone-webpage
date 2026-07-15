@@ -1,7 +1,7 @@
 const Material = require('../models/materiales.js');
 const Producto = require('../models/Productos.js');
-const Cart = require('../models/Cart');
 const path = require('path');
+const { calcularPrecio, sincronizarCarritos } = require('../services/precios');
 
 module.exports = async (req, res) => {
     const materialId = req.params.id;
@@ -38,41 +38,25 @@ module.exports = async (req, res) => {
             select: 'PrecioUnitario' // Solo necesitamos PrecioUnitario
         });
 
-        let suma = 0;
-        for (const mp of updatedMaterialesProductos) {
-            const material = mp.material;
-            const cantidad = mp.cantidad;
-            suma += cantidad * material.PrecioUnitario;
-        }
-
-        // Cálculos adicionales para el precio
-        let x = suma;
-        const HerrMenor = (producto.ManoObGeneral * x) / 100;
-        x = (producto.ManoObGeneral * x) / 100 + x;
-        const y = (HerrMenor * producto.HerramientaMenor) / 100;
-        x = x + y;
-        x = (producto.PorcentajeGeneral * x) / 100 + x;
-
-        // Calcular subtotal con IVA
-        let SubTotal = Number(x.toFixed(2));
-        SubTotal += SubTotal * (producto.iva / 100);
-        SubTotal = SubTotal.toFixed(2);
+        // Precio nuevo con el BOM ya sin el material eliminado
+        const precio = calcularPrecio({
+            MaterialesProductos: updatedMaterialesProductos,
+            ManoObGeneral: producto.ManoObGeneral,
+            HerramientaMenor: producto.HerramientaMenor,
+            PorcentajeGeneral: producto.PorcentajeGeneral,
+            iva: producto.iva,
+        });
 
         // Operación de actualización para el precio del producto
         productBulkOps.push({
             updateOne: {
                 filter: { _id: producto._id },
-                update: { $set: { precio: SubTotal } }
+                update: { $set: { precio } }
             }
         });
 
         // Promesa de actualización para los carritos
-        cartUpdatePromises.push(
-            Cart.updateMany(
-                { nombre: producto.nombre },
-                { $set: { precio: SubTotal } }
-            )
-        );
+        cartUpdatePromises.push(sincronizarCarritos(producto.nombre, precio));
     }
 
     // **Paso 4: Ejecutar actualizaciones en masa**

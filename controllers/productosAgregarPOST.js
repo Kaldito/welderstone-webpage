@@ -2,6 +2,7 @@ const Producto = require('../models/Productos.js');
 const Material = require('../models/materiales.js');
 const path = require('path');
 const AWS = require('aws-sdk');
+const { calcularPrecio } = require('../services/precios');
 
 module.exports = async (req, res) => {
     try {
@@ -64,29 +65,7 @@ module.exports = async (req, res) => {
 
         // Calcular el precio del producto
         const productoConMateriales = await nuevoProducto.populate('MaterialesProductos.material');
-        console.log('Materiales poblados:', productoConMateriales.MaterialesProductos);
-
-        let suma = 0;
-        productoConMateriales.MaterialesProductos.forEach(item => {
-            if (item.material && item.material.PrecioUnitario >= 0) {
-                console.log(`Material: ${item.material.Descripcion}, PrecioUnitario: ${item.material.PrecioUnitario}, Cantidad: ${item.cantidad}`);
-                suma += item.cantidad * item.material.PrecioUnitario;
-            } else {
-                console.log(`Material inválido o sin precio:`, item);
-            }
-        });
-        console.log('Suma total de materiales:', suma);
-
-        let x = suma;
-        const HerrMenor = (nuevoProducto.ManoObGeneral * x) / 100;
-        x = (nuevoProducto.ManoObGeneral * x) / 100 + x;
-        const y = (HerrMenor * nuevoProducto.HerramientaMenor) / 100;
-        x = x + y;
-        x = (nuevoProducto.PorcentajeGeneral * x) / 100 + x;
-
-        let SubTotal = Number(x.toFixed(2));
-        SubTotal = SubTotal + SubTotal * (nuevoProducto.iva / 100);
-        nuevoProducto.precio = Number(SubTotal.toFixed(2));
+        nuevoProducto.precio = calcularPrecio(productoConMateriales);
 
         // Guardar el producto en la base de datos
         await nuevoProducto.save();

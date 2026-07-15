@@ -1,8 +1,8 @@
 const Producto = require('../models/Productos.js');
 const path = require('path');
-const material = require('../models/materiales.js');
 const Cart = require('../models/Cart');
 const AWS = require('aws-sdk');
+const { calcularPrecio, sincronizarCarritos } = require('../services/precios');
 
 module.exports = async (req, res) => {
     console.log("req.body",req.body)
@@ -170,52 +170,18 @@ if (nuevosMateriales.length > 0) {
 }
 
 
-// Consultar solo los materiales necesarios usando los _id
-const materialesUsados = await material.find({
-    _id: { $in: materialIds }
-});
-
-// Mapear los materiales por _id para acceso rápido
-const materialesMap = new Map(
-    materialesUsados.map(m => [m._id.toString(), m.PrecioUnitario])
+// Recalcular el precio con el BOM y los porcentajes ya actualizados,
+// y reflejarlo en los carritos activos
+const producto = await Producto.findOne({ _id: req.body.id }).populate(
+    'MaterialesProductos.material',
+    'PrecioUnitario'
 );
-
-// Calcular la suma de precios de materiales
-let suma = 0;
-for (let i = 0; i < materialIds.length; i++) {
-    const materialId = materialIds[i];
-    const cantidad = parseFloat(cantidades[i]) || 0;
-    const precioUnitario = materialesMap.get(materialId) || 0;
-    if (cantidad > 0 && precioUnitario >= 0) {
-        suma += cantidad * precioUnitario;
-    }
-}
-
-// Obtener el producto para los porcentajes
-const producto = await Producto.findOne({ _id: req.body.id });
-
-// Calcular subtotal con porcentajes
-let subtotal = suma;
-const manoObra = subtotal * (parseFloat(producto.ManoObGeneral || 0) / 100);
-const herramientaMenor = manoObra * (parseFloat(producto.HerramientaMenor || 0) / 100);
-const indirectos = (subtotal + manoObra + herramientaMenor) * (parseFloat(producto.PorcentajeGeneral || 0) / 100);
-
-subtotal = subtotal + manoObra + herramientaMenor + indirectos;
-
-// Aplicar IVA
-const iva = parseFloat(producto.iva || 0) / 100;
-const precioTotal = subtotal * (1 + iva);
-
-// Guardar el precio final
-const precioFinal = Number(precioTotal.toFixed(2));
+const precioFinal = calcularPrecio(producto);
 await Producto.updateOne(
     { _id: req.body.id },
     { $set: { precio: precioFinal } }
 );
-await Cart.update(
-    { nombre: producto.nombre },
-    { $set: { precio: precioFinal } }
-);
+await sincronizarCarritos(producto.nombre, precioFinal);
 
 
 

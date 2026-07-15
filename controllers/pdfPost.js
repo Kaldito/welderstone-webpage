@@ -5,6 +5,7 @@ const styles = require("../pdf/styles");
 const Product = require("../models/Productos");
 const AWS = require("aws-sdk");
 const axios = require("axios");
+const { desglosarPrecio } = require("../services/precios");
 
 module.exports = async (req, res) => {
   const IdTransaccion = req.query.IdTrans;
@@ -42,18 +43,15 @@ module.exports = async (req, res) => {
     }));
 
 
-    // Calcular totales
-    const sumaMateriales = materiales.reduce((acc, curr) => acc + curr.importe, 0);
-    let total = sumaMateriales;
-    const manoObra = (ManoObGeneral * total) / 100;
-    total += manoObra;
-    const herramientaMenor = (manoObra * HerramientaMenor) / 100;
-    total += herramientaMenor;
-    const indirectos = (total * PorcentajeGeneral) / 100;
-    total += indirectos;
-    const subtotal = total;
-    const ivaCalculo = (iva * subtotal) / 100;
-    const totalFinal = subtotal + ivaCalculo;
+    // Calcular totales con la misma fórmula que el precio guardado del artículo
+    const desglose = desglosarPrecio(producto);
+    const sumaMateriales = desglose.costoMateriales;
+    const manoObra = desglose.manoObra;
+    const herramientaMenor = desglose.herramientaMenor;
+    const indirectos = desglose.indirectos;
+    const subtotal = desglose.subtotal;
+    const ivaCalculo = desglose.ivaMonto;
+    const totalFinal = desglose.total;
 
     // Formatear números
     const formatNumber = (num) =>
