@@ -43,7 +43,8 @@ Las credenciales viven únicamente en variables de entorno y nunca deben anotars
 | 6 | Tienda: consulta común, paginación real, filtros/búsqueda coherentes e índices | `502a688` |
 | 7 | Usuarios, roles y flujos existentes de FacturAPI protegidos, validados y consolidados | `f210c5d` |
 | 8 | Estabilidad, rutas exactas, S3 v3, limpieza de dependencias y pruebas repetibles | `e6f8a89` |
-| 9 | Sesiones persistentes en MongoDB y ESLint operativo en todo el proyecto | Este commit |
+| 9 | Sesiones persistentes en MongoDB y ESLint operativo en todo el proyecto | `e813e75` |
+| 10 | Inicio sin videos ni chatbot anterior, con carrusel de imágenes adaptable | Este commit |
 
 ## Fase 7 — Usuarios, roles y FacturAPI
 
@@ -192,3 +193,32 @@ La decisión de retirar `MemoryStore` sigue la advertencia oficial de Express: <
 ### Fuera de esta fase
 
 - No se migró Mercado Pago, FacturAPI ni se rediseñaron los PDFs. En `facturaProductos.js` solo se declararon correctamente variables existentes y se corrigieron referencias de error para que ESLint pudiera comprobarlo.
+
+## Fase 10 — Carrusel de imágenes y retiro del chatbot anterior
+
+Fecha: 2026-07-15.
+
+### Problemas encontrados
+
+- El primer elemento del carrusel de escritorio y celular era un video con reproducción automática; tableta mostraba exclusivamente otro video.
+- El componente compartido de WhatsApp contenía varias páginas HTML antiguas comentadas, cargaba Thinkstack desde un tercero y mostraba un botón de chatbot que ya no se utilizará.
+- Ese componente insertaba etiquetas completas `html`, `head` y `body` dentro de las vistas que lo incluían.
+
+### Correcciones aplicadas
+
+- PC muestra las 12 imágenes administrables en grupos de tres y comienza directamente con imágenes.
+- Tableta usa las mismas 12 imágenes administrables en grupos de dos.
+- Celular conserva las mismas 12 imágenes, una por diapositiva, y la primera imagen queda activa.
+- Se retiraron todas las etiquetas de video y sus estilos específicos de las tres variantes.
+- El componente compartido ya no carga Thinkstack ni muestra el chatbot anterior. Solo conserva el botón funcional de WhatsApp como fragmento HTML válido.
+- Se desplegaron únicamente las cuatro vistas modificadas en `/var/www/welderstone/welderstone-webpage`; la modificación remota preexistente de `package.json` se preservó.
+- PM2 reinició el proceso `welderstone`. El respaldo previo quedó en `/home/welderstone/deploy-backups/ui-20260715T091242Z`.
+
+### Verificación
+
+- `npm run verify`: 125 archivos JavaScript, 48 plantillas EJS, ESLint y 20 pruebas correctas.
+- Búsqueda en vistas: cero referencias activas a video, MP4, Thinkstack o botones del chatbot anterior.
+- Prueba local adaptable: PC cargó tres imágenes, tableta dos y celular una en su primera diapositiva.
+- Producción respondió HTTP 200 en `https://welderstone.com/` después del reinicio.
+- Prueba visual de producción a 1440 px y 390 px: imágenes cargadas, variante correcta visible, cero videos/chatbot y WhatsApp presente.
+- Los hashes SHA-256 de las cuatro vistas locales y remotas coinciden.

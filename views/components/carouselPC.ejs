@@ -7,17 +7,7 @@
         data-bs-touch="true"
     >
         <div class="carousel-inner">
-            <!-- Video como primer elemento -->
             <div class="carousel-item active" style="height: 90vh">
-                <div class="set-three" style="height: 100%; position: relative; overflow: hidden;">
-                    <video autoplay loop muted playsinline class="video-bg">
-                        <source src="/videos/WEB-WS.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </div>
-            
-            <!-- Carrusel de imágenes -->
-            <div class="carousel-item" style="height: 90vh">
                 <div class="set-three" style="height: 100%">
                     <div>
                         <img class="c-img" src="<%=Carrusel[0].image%>" alt="" />
@@ -85,14 +75,3 @@
         </button>
     </div>
 </div>
-
-<style>
-    .video-bg {
-        width: 100%;
-        height: 100%;
-        object-fit: cover; /* Recorta el video para llenar el contenedor sin deformarlo */
-        position: absolute;
-        top: 0;
-        left: 0;
-    }
-</style>

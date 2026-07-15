@@ -1,17 +1,7 @@
 <div id="mobile-carousel">
     <div id="carouselExampleControls" class="carousel slide" data-bs-ride="carousel" data-bs-touch="true">
         <div class="carousel-inner">
-            <!-- Video como primera diapositiva -->
-            <div class="carousel-item active">
-                <div class="video-container">
-                    <video autoplay loop muted playsinline class="video-mobile">
-                        <source src="/videos/WSweb_vertical.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </div>
-            
-            <!-- Imágenes del carrusel -->
-            <div class="carousel-item" style="height: 90vh">
+            <div class="carousel-item active" style="height: 90vh">
                 <img class="c-img" src="<%=Carrusel[0].image%>" alt="" />
             </div>
             <div class="carousel-item" style="height: 90vh">
@@ -62,21 +52,6 @@
 </div>
 
 <style>
-.video-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 105%;
-    height: 90vh; /* Ajusta según sea necesario */
-    overflow: hidden;
-}
-
-.video-mobile {
-    width: auto; /* Mantiene la proporción */
-    height: 100%; /* Ajusta la altura sin recortar */
-    object-fit: contain; /* Evita que se recorte el video */
-}
-
 .c-img {
     width: 100%;
     height: 100%;
