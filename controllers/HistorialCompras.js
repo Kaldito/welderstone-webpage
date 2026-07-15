@@ -1,15 +1,5 @@
 const Compra = require('../models/compra');
-const Anos = require('../models/Años');
-
-async function obtenerAnos() {
-    const actual = new Date().getFullYear();
-    const registro = await Anos.findOneAndUpdate(
-        { valor: 'unico' },
-        { $addToSet: { años: { año: actual } } },
-        { upsert: true, new: true }
-    );
-    return registro.años || [];
-}
+const { obtenerAnos } = require('./anos');
 
 module.exports = async (req, res) => {
     const usuario = req.session.passport.user;

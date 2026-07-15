@@ -701,20 +701,64 @@ img {
 @import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap');
 
-.btn2 {
-    margin-left: 50px;
-    margin-top: -40px;
+/* Tabla del carrito: botones de acción en una sola fila y, en móvil,
+   cada producto se apila como tarjeta en lugar de desbordar la tabla. */
+.acciones-carrito {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    height: 100%;
 }
-.btn3 {
-    margin-left: 100px;
-    margin-top: -56px;
+
+@media (min-width: 768px) {
+    #tabla-carrito tbody tr {
+        height: 15vh;
+    }
+    #tabla-carrito .celda-imagen {
+        height: 15vh;
+    }
+    #tabla-carrito .celda-imagen img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+    }
 }
-.hola {
-    margin-left: 380px;
-    margin-top: -53px;
-}
-.hola2 {
-    margin-left: 200px;
+
+@media (max-width: 767.98px) {
+    #tabla-carrito thead {
+        display: none;
+    }
+    #tabla-carrito,
+    #tabla-carrito tbody,
+    #tabla-carrito tbody tr,
+    #tabla-carrito tbody td {
+        display: block;
+        width: 100%;
+    }
+    #tabla-carrito tbody tr {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        padding: 0.75rem;
+    }
+    #tabla-carrito tbody td {
+        border: none;
+        text-align: center;
+        padding: 0.25rem 0;
+    }
+    #tabla-carrito td[data-label]::before {
+        content: attr(data-label) ': ';
+        font-weight: 700;
+    }
+    #tabla-carrito .celda-nombre {
+        font-weight: 700;
+    }
+    #tabla-carrito .celda-imagen img {
+        max-height: 140px;
+        max-width: 100%;
+        object-fit: contain;
+    }
 }
 
 .navbar-div {

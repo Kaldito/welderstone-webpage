@@ -31,59 +31,63 @@
     <!-- js/carrito.js actualiza cantidades, subtotales y total por fetch, sin recargar -->
     <div id="carrito-con-productos" <% if(!HayProductoUsuario) { %>style="display: none"<% } %>>
         <div class="row mt-5">
-            <div class="col-md-8 offset-md-2">
-                <table class="table table-hover table-condensed">
-                    <thead>
-                        <tr>
-                            <th style="width:20%" class="text-center">Imagen:</th>
-                            <th style="width:30%" class="text-center">Nombre del producto:</th>
-                            <th style="width:20%" class="text-center">Precio</th>
-                            <th style="width:8%" class="text-center">Cantidad</th>
-                            <th style="width:22%" class="text-center">Subtotal</th>
-                            <th style="width:20%" class="text-center">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <% for (var a = 0; a < Sumas.length; a++) { %>
-                            <tr style="height: 15vh;" data-id-producto="<%=Sumas[a].idProducto%>">
-                                <td class="text-center" style="height: 15vh;">
-                                    <a href="/productos/<%=Sumas[a].idProducto%>">
-                                        <img style="max-height: 100%; max-width: 100%; object-fit: contain;" src="<%=Sumas[a].image%>" alt="<%=Sumas[a].nombre%>">
-                                    </a>
-                                </td>
-                                <td><%=Sumas[a].nombre%></td>
-                                <td class="text-center">$<%= formatoDinero.format(Sumas[a].precio || 0) %></td>
-                                <td class="text-center js-cantidad"><%= Sumas[a].amount %></td>
-                                <td class="text-center js-subtotal">$<%= formatoDinero.format((Sumas[a].precio || 0) * Sumas[a].amount) %></td>
-                                <td>
-                                    <form action="/products-cart/<%=Sumas[a].idProducto%>?query=add" method="POST">
-                                        <button type="submit" class="btn1 btn btn-info btn-sm float-right" title="Agregar uno"><i class="fas fa-plus"></i></button>
-                                    </form>
-
-                                    <form action="/products-cart/<%=Sumas[a].idProducto%>?query=del" method="POST">
-                                        <button type="submit" class="btn2 btn btn-danger btn-sm float-right" title="Quitar uno"><i class="fas fa-minus"></i></button>
-                                    </form>
-
-                                    <form action="/products-cart/<%=Sumas[a].idProducto%>?query=delete" method="POST">
-                                        <button type="submit" class="btn3 btn btn-danger btn-sm float-right" title="Eliminar del carrito"><i class="fa fa-trash-o"></i></button>
-                                    </form>
-                                </td>
+            <div class="col-md-10 offset-md-1 col-lg-8 offset-lg-2">
+                <div class="table-responsive">
+                    <table id="tabla-carrito" class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width:15%" class="text-center">Imagen</th>
+                                <th style="width:25%" class="text-center">Nombre del producto</th>
+                                <th style="width:15%" class="text-center">Precio</th>
+                                <th style="width:10%" class="text-center">Cantidad</th>
+                                <th style="width:15%" class="text-center">Subtotal</th>
+                                <th style="width:20%" class="text-center">Acciones</th>
                             </tr>
-                        <% } %>
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            <% for (var a = 0; a < Sumas.length; a++) { %>
+                                <tr data-id-producto="<%=Sumas[a].idProducto%>">
+                                    <td class="text-center celda-imagen">
+                                        <a href="/productos/<%=Sumas[a].idProducto%>">
+                                            <img src="<%=Sumas[a].image%>" alt="<%=Sumas[a].nombre%>">
+                                        </a>
+                                    </td>
+                                    <td class="celda-nombre"><%=Sumas[a].nombre%></td>
+                                    <td class="text-center" data-label="Precio">$<%= formatoDinero.format(Sumas[a].precio || 0) %></td>
+                                    <td class="text-center js-cantidad" data-label="Cantidad"><%= Sumas[a].amount %></td>
+                                    <td class="text-center js-subtotal" data-label="Subtotal">$<%= formatoDinero.format((Sumas[a].precio || 0) * Sumas[a].amount) %></td>
+                                    <td class="celda-acciones">
+                                        <div class="acciones-carrito">
+                                            <form action="/products-cart/<%=Sumas[a].idProducto%>?query=add" method="POST">
+                                                <button type="submit" class="btn btn-info btn-sm" title="Agregar uno"><i class="fas fa-plus"></i></button>
+                                            </form>
+
+                                            <form action="/products-cart/<%=Sumas[a].idProducto%>?query=del" method="POST">
+                                                <button type="submit" class="btn btn-danger btn-sm" title="Quitar uno"><i class="fas fa-minus"></i></button>
+                                            </form>
+
+                                            <form action="/products-cart/<%=Sumas[a].idProducto%>?query=delete" method="POST">
+                                                <button type="submit" class="btn btn-danger btn-sm" title="Eliminar del carrito"><i class="fa fa-trash-o"></i></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
-        <div class="row mt-5">
-            <div class="col-md-8 offset-md-2">
+        <div class="row mt-4">
+            <div class="col-md-10 offset-md-1 col-lg-8 offset-lg-2 text-md-end text-center">
                 <strong>Total: <span id="js-total-carrito">$<%= formatoDinero.format(Total) %></span></strong>
             </div>
         </div>
         <hr>
 
-        <div class="row mt-5">
-            <div class="col-md-6 offset-md-3">
+        <div class="row mt-3 mb-5">
+            <div class="col-md-6 offset-md-3 text-center">
                 <!-- El servidor arma la cotización con el carrito de la BD:
                      aquí solo se confirman los datos de contacto -->
                 <form action="/cotizacion" method="POST">
@@ -174,7 +178,7 @@
                     </div>
                 </form>
 
-                <button id="myBtn" class="btn btn-primary hola">Generar cotización</button>
+                <button id="myBtn" class="btn btn-primary">Generar cotización</button>
             </div>
         </div>
     </div>
@@ -270,6 +274,12 @@
         padding: 20px;
         border: 1px solid #888;
         width: 60%;
+    }
+
+    @media (max-width: 767.98px) {
+        .modal-content {
+            width: 92%;
+        }
     }
 
     .close {
