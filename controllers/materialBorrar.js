@@ -1,6 +1,5 @@
 const Material = require('../models/materiales.js');
 const Producto = require('../models/Productos.js');
-const path = require('path');
 const { calcularPrecio, sincronizarCarritos } = require('../services/precios');
 
 module.exports = async (req, res) => {

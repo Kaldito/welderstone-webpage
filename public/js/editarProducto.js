@@ -3,7 +3,6 @@ const precioMaterialesSpan = document.querySelector('#precio-materiales');
 const subtotalHTML = document.querySelector('#subtotal');
 const calculateSub = document.querySelector('#calculate-subtotal');
 const materialPorcentajes = document.querySelectorAll('.material-porcentaje');
-const cap = parseFloat(document.querySelector('#cap').innerHTML);
 let especs = document.querySelectorAll('#especificaciones .input-group').length || 0;
 const hiddenInputsContainer = document.querySelector('#hiddenInputsPlaceholder');
 const materialesHiddenInputs = document.querySelector('#materialesHiddenInputs');

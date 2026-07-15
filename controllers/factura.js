@@ -1,5 +1,4 @@
 const Compra = require('../models/compra');
-const pdfDescargar = require('../controllers/descargar');
 const PdfPrinter = require('pdfmake');
 const fs = require('fs');
 const fonts = require('../pdf/fonts');
@@ -42,10 +41,8 @@ module.exports = async (req, res) => {
     pdfDoc.pipe(fs.createWriteStream('pdfs/' + IdTransaccion + '.pdf'));
     pdfDoc.end();
 
-    let role = 'viewer';
-
     if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
+        const role = req.session.passport.user.role;
         const IdUsuario = req.session.passport.user.id;
         const IdTransaccion = req.query.IdTrans;
         const compra = await Compra.find({});

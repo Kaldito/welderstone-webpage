@@ -15,6 +15,10 @@ require('express-async-errors');
 const mongoose = require('mongoose');
 const fileUpload = require('express-fileupload');
 const session = require('express-session');
+const {
+    crearConfiguracionSesion,
+    inicializarAlmacenSesiones,
+} = require('./services/sesiones');
 const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const FacebookStrategy = require('passport-facebook').Strategy;
@@ -59,22 +63,7 @@ app.set('view engine', 'ejs');
 // app.use(expressLayouts)
 
 // -------------- SESSION CONFIG -------------- //
-if (!process.env.SECRET) {
-    throw new Error('Falta la variable de entorno SECRET para las sesiones');
-}
-
-app.use(
-    session({
-        secret: process.env.SECRET,
-        resave: false,
-        saveUninitialized: false,
-        cookie: {
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production',
-        },
-    })
-);
+app.use(session(crearConfiguracionSesion({ secret: process.env.SECRET })));
 
 app.use(passport.initialize());
 app.use(passport.session());
@@ -568,7 +557,13 @@ async function iniciarServidor({
     if (server) return server;
     if (!mongoUrl) throw new Error('Falta la variable de entorno MONGO_URL');
 
-    await mongoose.connect(mongoUrl);
+    try {
+        await mongoose.connect(mongoUrl);
+        await inicializarAlmacenSesiones();
+    } catch (error) {
+        if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
+        throw error;
+    }
     server = app.listen(port);
 
     try {

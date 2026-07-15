@@ -1,4 +1,4 @@
-function checkform() {
+window.checkform = function () {
     if (
         document.forms.registerForm.password.value ==
         document.forms.registerForm.confirmation.value
@@ -8,4 +8,4 @@ function checkform() {
         alert('Contraseña incorrecta');
         return false;
     }
-}
+};

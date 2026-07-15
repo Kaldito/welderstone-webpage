@@ -1,12 +1,10 @@
 const Compra = require('../models/compra');
 module.exports = async (req, res) => {
-    var page = req.query.page;
-    var Filtro = req.body.estatus;
-    let role = 'viewer';
-    let logged = false;
+    const page = req.query.page;
+    const Filtro =
+        page === undefined ? req.body.estatus : req.query.Filtro;
     if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
+        const role = req.session.passport.user.role;
 
         if (page === undefined) {
             if (Filtro === 'Pendiente') {
@@ -60,8 +58,6 @@ module.exports = async (req, res) => {
                 });
             }
         } else if (page !== undefined) {
-            var Filtro = req.query.Filtro;
-            var page = req.query.page;
             if (Filtro === 'Pendiente') {
                 const compra = await Compra.paginate(
                     { EstatusEnvio: 'Pendiente' },

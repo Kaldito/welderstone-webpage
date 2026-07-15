@@ -49,8 +49,6 @@ const modalInstalacionSubfamilias = document.querySelectorAll(
     '.modal-instalacion-subfamilias'
 );
 
-const tablaMateriales = document.querySelector('#tabla-materiales');
-
 // ---------- GLOBAL CONST AND VARIABLES ---------- //
 const materialesUsados = {};
 const pinturaUsada = {};
@@ -168,8 +166,8 @@ for (let i = 0; i < buttons.length; i++) {
                 rBtn.classList.add('btn-dark');
             }
 
-            for (var i = 0; i < inputs.length; i++) {
-                const inp = inputs[i];
+            for (let j = 0; j < inputs.length; j++) {
+                const inp = inputs[j];
                 inp.removeAttribute('disabled');
             }
 
@@ -178,7 +176,7 @@ for (let i = 0; i < buttons.length; i++) {
             inputs[0].value = 1;
             console.log(btn_id[0]);
             switch (btn_id[0]) {
-                case 'M':
+                case 'M': {
                     const mat = h_div.querySelector('.material-input');
 
                     Object.defineProperty(materialesUsados, btn_id, {
@@ -191,8 +189,9 @@ for (let i = 0; i < buttons.length; i++) {
                     calculatePrice(materialesUsados, precioMaterialesSpan);
 
                     break;
+                }
 
-                case 'P':
+                case 'P': {
                     const pint = h_div.querySelector('.pintura-input');
 
                     Object.defineProperty(pinturaUsada, btn_id, {
@@ -205,8 +204,9 @@ for (let i = 0; i < buttons.length; i++) {
                     calculatePrice(pinturaUsada, precioPinturaSpan);
 
                     break;
+                }
 
-                case 'I':
+                case 'I': {
                     const inst = h_div.querySelector('.instalacion-input');
 
                     Object.defineProperty(instalacionUsada, btn_id, {
@@ -219,6 +219,7 @@ for (let i = 0; i < buttons.length; i++) {
                     calculatePrice(instalacionUsada, precioInstalacionSpan);
 
                     break;
+                }
             }
         } else {
             for (let i = 0; i < relatedBtns.length; i++) {
@@ -251,8 +252,8 @@ for (let i = 0; i < buttons.length; i++) {
 
             inputs[0].value = 0;
 
-            for (var i = 0; i < inputs.length; i++) {
-                const inp = inputs[i];
+            for (let j = 0; j < inputs.length; j++) {
+                const inp = inputs[j];
                 inp.setAttribute('disabled', 'disabled');
             }
 

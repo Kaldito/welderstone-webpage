@@ -1,9 +1,7 @@
 const Compra = require("../models/compra");
-const pdfDescargar = require('../controllers/descargar')
 const PdfPrinter = require("pdfmake")
 const fs = require("fs")
 const fonts = require("../pdf/fonts")
-const styles = require("../pdf/styles")
 const Product = require("../models/Productos");
 const Material = require('../models/materiales.js');
 
@@ -34,7 +32,7 @@ if (BuscarPrimero === 0)
 
 var productodatos =[];
 
-for (d=0; d<ProductosComprados.length; d++){
+for (let d=0; d<ProductosComprados.length; d++){
 if (ProductosComprados[d].codigo ===req.query.codigo ){
 
     productodatos.push(ProductosComprados[d])
@@ -85,7 +83,7 @@ const productosMaterialesDescripcion =[];
 
 
        }
-    }catch(e){
+    }catch(error){
         console.log(error)
     }
     
@@ -98,7 +96,7 @@ const productosMaterialesDescripcion =[];
         productosMaterialesCodigo.push(ProductosAgregar[0][0].MaterialesProductos[i].Codigo , " ")
 
        }
-    }catch(e){
+    }catch(error){
         console.log(error)
     }
        const productosMaterialesCantidad =[];
@@ -110,16 +108,16 @@ const productosMaterialesDescripcion =[];
 
 
        }
-    }catch(e){
+    }catch(error){
         console.log(error)
     }
        const ProductosMaterialesPrecio =[]
 
        try{
 
-       for(j=0; j<materiales.length; j++){
+       for(let j=0; j<materiales.length; j++){
 
-       for(i=0; i<ProductosAgregar[0][0].MaterialesProductos.length; i++){
+       for(let i=0; i<ProductosAgregar[0][0].MaterialesProductos.length; i++){
         if(ProductosAgregar[0][0].MaterialesProductos[i].Descripcion === materiales[j].Descripcion ){
 
             ProductosMaterialesPrecio.push(materiales[j].PrecioUnitario, " ")
@@ -129,14 +127,14 @@ const productosMaterialesDescripcion =[];
        }
 
     }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
     var PreciosMateriales =[]
        try{
 
-for (b=0; b<ProductosMaterialesPrecio.length; b++){
+for (let b=0; b<ProductosMaterialesPrecio.length; b++){
     if (ProductosMaterialesPrecio[b] !== " "){
         PreciosMateriales.push(ProductosMaterialesPrecio[b].toFixed(2), " ")
 
@@ -144,7 +142,7 @@ for (b=0; b<ProductosMaterialesPrecio.length; b++){
 
 }
  
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -152,9 +150,9 @@ for (b=0; b<ProductosMaterialesPrecio.length; b++){
 
     try{
 
-    for(j=0; j<materiales.length; j++){
+    for(let j=0; j<materiales.length; j++){
 
-    for(i=0; i<ProductosAgregar[0][0].MaterialesProductos.length; i++){
+    for(let i=0; i<ProductosAgregar[0][0].MaterialesProductos.length; i++){
      if(ProductosAgregar[0][0].MaterialesProductos[i].Descripcion === materiales[j].Descripcion ){
 
         ProductosMaterialesUnidad.push(materiales[j].Unidad, " ")
@@ -164,7 +162,7 @@ for (b=0; b<ProductosMaterialesPrecio.length; b++){
     }
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -172,22 +170,22 @@ for (b=0; b<ProductosMaterialesPrecio.length; b++){
 const ImporteMaterial=[]
 try{
 
-for(i=0; i<ProductosMaterialesPrecio.length; i++){
+for(let i=0; i<ProductosMaterialesPrecio.length; i++){
 if(ProductosMaterialesPrecio[i] >0 && ProductosMaterialesPrecio[i] !== " " && productosMaterialesCantidad[i]>0 && productosMaterialesCantidad[i] !==" "){
     ImporteMaterial.push(ProductosMaterialesPrecio[i]*productosMaterialesCantidad[i])
 }
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
 var ImporteMateriales=[]
 try{
 
-for (a =0; a<ImporteMaterial.length; a++ ){
+for (let a =0; a<ImporteMaterial.length; a++ ){
 ImporteMateriales.push(ImporteMaterial[a].toFixed(2), " ")
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
  const productosPinturaDescripcion =[];
@@ -199,7 +197,7 @@ ImporteMateriales.push(ImporteMaterial[a].toFixed(2), " ")
 
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
  const productosPinturaCodigo =[];
@@ -210,7 +208,7 @@ ImporteMateriales.push(ImporteMaterial[a].toFixed(2), " ")
     productosPinturaCodigo.push(ProductosAgregar[0][0].PinturaProductos[i].Codigo ," ")
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
  const productosPinturaCantidad =[];
@@ -221,16 +219,16 @@ ImporteMateriales.push(ImporteMaterial[a].toFixed(2), " ")
     productosPinturaCantidad.push(ProductosAgregar[0][0].PinturaProductos[i].cantidad , " ")
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
  const ProductosPinturasPrecio =[]
  try{
 
- for(j=0; j<materiales.length; j++){
+ for(let j=0; j<materiales.length; j++){
 
- for(i=0; i<ProductosAgregar[0][0].PinturaProductos.length; i++){
+ for(let i=0; i<ProductosAgregar[0][0].PinturaProductos.length; i++){
   if(ProductosAgregar[0][0].PinturaProductos[i].Descripcion === materiales[j].Descripcion ){
 
     ProductosPinturasPrecio.push(materiales[j].PrecioUnitario, " ")
@@ -240,7 +238,7 @@ ImporteMateriales.push(ImporteMaterial[a].toFixed(2), " ")
  }
 
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -249,7 +247,7 @@ console.log(ProductosPinturasPrecio)
 var PreciosPintura =[]
 try{
 
-for (b=0; b<ProductosPinturasPrecio.length; b++){
+for (let b=0; b<ProductosPinturasPrecio.length; b++){
     if (ProductosPinturasPrecio[b] !== " "){
         PreciosPintura.push(ProductosPinturasPrecio[b].toFixed(2), " ")
 
@@ -257,16 +255,16 @@ for (b=0; b<ProductosPinturasPrecio.length; b++){
 
 }
  
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
 const ProductosPinturasUnidad =[]
 try{
 
-for(j=0; j<materiales.length; j++){
+for(let j=0; j<materiales.length; j++){
 
-for(i=0; i<ProductosAgregar[0][0].PinturaProductos.length; i++){
+for(let i=0; i<ProductosAgregar[0][0].PinturaProductos.length; i++){
  if(ProductosAgregar[0][0].PinturaProductos[i].Descripcion === materiales[j].Descripcion ){
 
     ProductosPinturasUnidad.push(materiales[j].Unidad, " ")
@@ -277,7 +275,7 @@ for(i=0; i<ProductosAgregar[0][0].PinturaProductos.length; i++){
 
 }
 
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -287,13 +285,13 @@ for(i=0; i<ProductosAgregar[0][0].PinturaProductos.length; i++){
 const ImportePintura=[]
 try{
 
-for(i=0; i<ProductosPinturasPrecio.length; i++){
+for(let i=0; i<ProductosPinturasPrecio.length; i++){
     if(ProductosPinturasPrecio[i] >0 && ProductosPinturasPrecio[i] !== " " && productosPinturaCantidad[i]>0 && productosPinturaCantidad[i] !==" "){
 
     ImportePintura.push(ProductosPinturasPrecio[i]*productosPinturaCantidad[i])
     }
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -302,12 +300,12 @@ for(i=0; i<ProductosPinturasPrecio.length; i++){
 var ImportePinturas=[]
 try{
 
-for (a =0; a<ImportePintura.length; a++ ){
+for (let a =0; a<ImportePintura.length; a++ ){
     ImportePinturas.push(ImportePintura[a].toFixed(2), " ")
 }
 
 
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -324,7 +322,7 @@ for (a =0; a<ImportePintura.length; a++ ){
 
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -339,7 +337,7 @@ for (a =0; a<ImportePintura.length; a++ ){
     productosInstalacionCodigo.push(ProductosAgregar[0][0].InstalacionProductos[i].Codigo , " ")
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
@@ -354,16 +352,16 @@ for (a =0; a<ImportePintura.length; a++ ){
 
 
  }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
  const ProductosInstalacionPrecio =[]
  try{
 
- for(j=0; j<materiales.length; j++){
+ for(let j=0; j<materiales.length; j++){
 
- for(i=0; i<ProductosAgregar[0][0].InstalacionProductos.length; i++){
+ for(let i=0; i<ProductosAgregar[0][0].InstalacionProductos.length; i++){
   if(ProductosAgregar[0][0].InstalacionProductos[i].Descripcion === materiales[j].Descripcion ){
 
     ProductosInstalacionPrecio.push(materiales[j].PrecioUnitario , " ")
@@ -373,29 +371,29 @@ for (a =0; a<ImportePintura.length; a++ ){
  }
 
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 var PreciosInstalaciones =[]
 try{
 
-for (b=0; b<ProductosInstalacionPrecio.length; b++){
+for (let b=0; b<ProductosInstalacionPrecio.length; b++){
     if (ProductosInstalacionPrecio[b] !== " "){
         PreciosInstalaciones.push(ProductosInstalacionPrecio[b].toFixed(2), " ")
 
     }
 
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
 const ProductosInstalacionUnidad =[]
 try{
 
-for(j=0; j<materiales.length; j++){
+for(let j=0; j<materiales.length; j++){
 
-for(i=0; i<ProductosAgregar[0][0].InstalacionProductos.length; i++){
+for(let i=0; i<ProductosAgregar[0][0].InstalacionProductos.length; i++){
  if(ProductosAgregar[0][0].InstalacionProductos[i].Descripcion === materiales[j].Descripcion ){
 
     ProductosInstalacionUnidad.push(materiales[j].Unidad , " ")
@@ -405,60 +403,60 @@ for(i=0; i<ProductosAgregar[0][0].InstalacionProductos.length; i++){
 }
 
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
 const ImporteInstalacion=[]
 try{
 
-for(i=0; i<ProductosInstalacionPrecio.length; i++){
+for(let i=0; i<ProductosInstalacionPrecio.length; i++){
     if(ProductosInstalacionPrecio[i] >0 && ProductosInstalacionPrecio[i] !== " " && productosInstalacionCantidad[i]>0 && productosInstalacionCantidad[i] !==" "){
 
     ImporteInstalacion.push(ProductosInstalacionPrecio[i]*productosInstalacionCantidad[i])
     }
 }
-}catch(e){
+}catch(error){
     console.log(error)
 }
 var ImporteInstalaciones=[]
 try{
 
-for (a =0; a<ImporteInstalacion.length; a++ ){
+for (let a =0; a<ImporteInstalacion.length; a++ ){
     ImporteInstalaciones.push(ImporteInstalacion[a].toFixed(2), " ")
 }
 
-}catch(e){
+}catch(error){
     console.log(error)
 }
 
 var MaterialSuma= 0 ;
 try{
-for (c=0; c<ImporteMateriales.length; c++){
+for (let c=0; c<ImporteMateriales.length; c++){
     MaterialSuma=MaterialSuma+Number(ImporteMateriales[c])
 }
 
-}catch(e){
-
+}catch(error){
+    // Si no hay importes, la suma permanece en cero.
 }
 var PinturaSuma = 0;
 try{
-for (c=0; c<ImportePinturas.length; c++){
+for (let c=0; c<ImportePinturas.length; c++){
     PinturaSuma=PinturaSuma+Number(ImportePinturas[c])
 }
 
-}catch(e){
-
+}catch(error){
+    // Si no hay importes, la suma permanece en cero.
 }
 
 var InstalacionSuma = 0;
 try{
-for (c=0; c<ImporteInstalaciones.length; c++){
+for (let c=0; c<ImporteInstalaciones.length; c++){
     InstalacionSuma=InstalacionSuma+Number(ImporteInstalaciones[c])
 }
 
-}catch(e){
-
+}catch(error){
+    // Si no hay importes, la suma permanece en cero.
 }
 var ManoObMaterial = 0;
 if (ProductosAgregar[0][0].ManoObMaterial !== 0){
@@ -739,10 +737,8 @@ const TotalFinal = Number(SubTotalR) +Number(iva)
        pdfDoc.end();
    
    
-    let role = "viewer";
-
     if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
+       const role = req.session.passport.user.role;
        const IdUsuario = req.session.passport.user.id;
        const IdTransaccion = req.query.IdTrans
        const compra = await Compra.find({})

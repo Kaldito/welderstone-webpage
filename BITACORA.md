@@ -42,7 +42,8 @@ Las credenciales viven únicamente en variables de entorno y nunca deben anotars
 | Hotfix | Resolución DNS configurable para MongoDB Atlas y arranque solo después de conectar | `e6cb1eb` |
 | 6 | Tienda: consulta común, paginación real, filtros/búsqueda coherentes e índices | `502a688` |
 | 7 | Usuarios, roles y flujos existentes de FacturAPI protegidos, validados y consolidados | `f210c5d` |
-| 8 | Estabilidad, rutas exactas, S3 v3, limpieza de dependencias y pruebas repetibles | Este commit |
+| 8 | Estabilidad, rutas exactas, S3 v3, limpieza de dependencias y pruebas repetibles | `e6f8a89` |
+| 9 | Sesiones persistentes en MongoDB y ESLint operativo en todo el proyecto | Este commit |
 
 ## Fase 7 — Usuarios, roles y FacturAPI
 
@@ -152,3 +153,42 @@ La migración de S3 siguió la guía oficial de AWS: <https://docs.aws.amazon.co
 - `controllers/facturaProductos.js` conserva unas 760 líneas del modelo antiguo, variables globales y un PDF de compra incoherente. Debe abordarse como una fase funcional separada.
 - `express-session` aún usa `MemoryStore`; una sesión durable requiere decidir y probar el almacén de producción.
 - ESLint continúa mezclando reglas Standard con el estilo histórico. La verificación de esta fase cubre sintaxis y regresiones, no normaliza todo el repositorio.
+
+## Fase 9 — Sesiones persistentes y limpieza final de ESLint
+
+Fecha: 2026-07-15.
+
+### Problemas encontrados
+
+- `express-session` usaba su `MemoryStore` predeterminado, que pierde todos los accesos al reiniciar el proceso y no es adecuado para producción.
+- La cookie no tenía vencimiento, por lo que el navegador la descartaba al cerrar aunque el servidor pudiera conservar la sesión.
+- ESLint 8 ya estaba fuera de soporte y la configuración Standard contradecía el estilo histórico del proyecto: cuatro espacios, punto y coma y comas finales.
+- Esa contradicción generaba 7,737 reportes principalmente cosméticos y ocultaba 177 errores reales.
+- El PDF legado de compras contenía índices de bucle globales y varios bloques `catch` que intentaban imprimir una variable `error` inexistente.
+
+### Correcciones aplicadas
+
+- Las sesiones se guardan en la colección `sessions` de la misma base MongoDB utilizada por Mongoose; no se agregó otro servicio ni otra conexión.
+- El almacén implementa lectura, escritura, renovación y destrucción compatibles con `express-session`.
+- La cookie dura 14 días, es `httpOnly`, usa `SameSite=Lax`, se marca `secure` en producción y renueva su vigencia mientras el usuario permanece activo.
+- MongoDB tiene un índice TTL sobre `expires`; además, una sesión vencida o dañada se elimina al intentar leerla y nunca autentica.
+- El servidor comprueba la creación del índice de sesiones después de conectar a MongoDB y antes de abrir el puerto.
+- ESLint se actualizó a la versión 10 y a su configuración plana vigente, con reglas recomendadas separadas para Node y JavaScript del navegador.
+- Se retiraron Standard y sus cuatro paquetes auxiliares. ESLint ahora revisa errores de código; Prettier conserva por separado el formato histórico.
+- Se corrigieron los 177 errores reales sin reformatear masivamente: variables no declaradas, redeclaraciones, imports/variables sin uso y declaraciones léxicas dentro de `case`.
+- `npm run lint` quedó disponible y forma parte obligatoria de `npm run verify`.
+- El rango de Node refleja el mínimo admitido por ESLint 10: Node 20.19, 22.13 o 24 en adelante.
+
+La decisión de retirar `MemoryStore` sigue la advertencia oficial de Express: <https://expressjs.com/en/resources/middleware/session.html>. La migración de ESLint sigue su configuración plana actual: <https://eslint.org/docs/latest/use/configure/configuration-files>.
+
+### Verificación
+
+- `npm run verify`: 125 archivos JavaScript, 48 plantillas EJS, ESLint completo y 20 pruebas correctas.
+- Prueba de persistencia: una segunda instancia de Express recuperó la sesión creada por la primera usando el mismo almacén simulado.
+- Pruebas de vencimiento/corrupción: ninguna sesión inválida autenticó y ambas fueron eliminadas.
+- Arranque con MongoDB real en puerto temporal y comprobación del índice TTL correctos; no se modificaron datos comerciales.
+- `npm audit --omit=dev`: permanecen las mismas 9 alertas heredadas de FacturAPI 3 y Mercado Pago 1; no se forzaron migraciones fuera del alcance solicitado.
+
+### Fuera de esta fase
+
+- No se migró Mercado Pago, FacturAPI ni se rediseñaron los PDFs. En `facturaProductos.js` solo se declararon correctamente variables existentes y se corrigieron referencias de error para que ESLint pudiera comprobarlo.

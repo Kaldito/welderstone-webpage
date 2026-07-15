@@ -9,8 +9,8 @@ for (let i = 0; i < buttons.length; i++) {
         const inputs = h_div.getElementsByTagName('input');
 
         if (hidden) {
-            for (var i = 0; i < inputs.length; i++) {
-                const inp = inputs[i];
+            for (let j = 0; j < inputs.length; j++) {
+                const inp = inputs[j];
                 inp.removeAttribute('disabled');
             }
 
@@ -18,8 +18,8 @@ for (let i = 0; i < buttons.length; i++) {
         } else {
             let status = true;
 
-            for (var i = 0; i < inputs.length - 1; i++) {
-                const inp = inputs[i];
+            for (let j = 0; j < inputs.length - 1; j++) {
+                const inp = inputs[j];
                 if (inp.value != '') {
                     status = false;
                     break;
@@ -27,8 +27,8 @@ for (let i = 0; i < buttons.length; i++) {
             }
 
             if (status) {
-                for (var i = 0; i < inputs.length; i++) {
-                    const inp = inputs[i];
+                for (let j = 0; j < inputs.length; j++) {
+                    const inp = inputs[j];
 
                     inp.setAttribute('disabled', 'disabled');
                 }
