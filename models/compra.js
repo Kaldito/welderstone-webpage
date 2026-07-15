@@ -21,7 +21,8 @@ const CompraSchema = new Schema({
     Id_usuario: { type: String }, // Ok
     Correo_comprador: { type: String },
     // MercadoPAgo
-    Id_transaccion: { type: String }, // Ok
+    Id_transaccion: { type: String, index: true }, // Id de preferencia MercadoPago
+    ReferenciaPago: { type: String, index: true },
     Fecha_compra: { type: Date }, // Ok
     Id_pago: { type: String }, // Ok
     Orden_mercancia: { type: String },
@@ -36,7 +37,7 @@ const CompraSchema = new Schema({
     CodigoPostal: { type: Number },
     Extra: { type: String },
     EstatusEnvio: { type: String, default: 'Pendiente' },
-});
+}, { timestamps: true });
 
 CompraSchema.plugin(mongoosePaginate);
 const Compra = mongoose.model('Compra', CompraSchema);

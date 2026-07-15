@@ -1,295 +1,56 @@
-const Cart = require('../models/Cart');
-const Product = require('../models/Productos');
 const Compra = require('../models/compra');
-const Años = require('../models/Años');
+const { obtenerAnos } = require('./HistorialCompras');
 
-const FiltrosCompras = async (req, res) => {
-    if (req.session?.passport?.user != undefined) {
-        var page = req.query.page;
-        if (page === undefined) {
-            const Filtro = req.body.FiltroHistorial;
+const escapeRegex = (texto) =>
+    String(texto || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-            // const compra = await Compra.paginate({},{page:1,limit:30})
-            let role = 'viewer';
-            var page = req.query.page;
-            role = req.session.passport.user.role;
-            const IdUsuario = req.session.passport.user.id;
-            var Actual = new Date();
-            var Actual2 = new Date();
-            // console.log(Actual)
-
-            const añocreado = await Años.find({});
-            const { años } = añocreado[0];
-
-            if (Filtro === '1mes') {
-                Actual.setDate(Actual.getDate() - 30);
-                const compra = await Compra.paginate(
-                    { Fecha_compra: { $gt: Actual } },
-                    { page: 1, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-                // console.log(compra)
-            } else if (Filtro === '2meses') {
-                Actual.setDate(Actual.getDate() - 60);
-                Actual2.setDate(Actual2.getDate() - 30);
-                const compra = await Compra.paginate(
-                    { Fecha_compra: { $gt: Actual, $lt: Actual2 } },
-                    { page: 1, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                // console.log(compra)
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-            } else if (Filtro === '3meses') {
-                Actual.setDate(Actual.getDate() - 90);
-                Actual2.setDate(Actual2.getDate() - 60);
-
-                const compra = await Compra.paginate(
-                    { Fecha_compra: { $gt: Actual, $lt: Actual2 } },
-                    { page: 1, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-
-                // console.log(compra)
-            } else {
-                const compra = await Compra.paginate(
-                    { $expr: { $eq: [{ $year: '$Fecha_compra' }, Filtro] } },
-                    { page: 1, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-            }
-        } else if (page != undefined) {
-            const Filtro = req.query.Filtro;
-            var page = req.query.page;
-            let role = 'viewer';
-            var page = req.query.page;
-            role = req.session.passport.user.role;
-            const IdUsuario = req.session.passport.user.id;
-            var Actual = new Date();
-            var Actual2 = new Date();
-
-            const añocreado = await Años.find({});
-            const { años } = añocreado[0];
-            if (Filtro === '1mes') {
-                Actual.setDate(Actual.getDate() - 30);
-                const compra = await Compra.paginate(
-                    { Fecha_compra: { $gt: Actual } },
-                    { page, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-                // console.log(compra)
-            } else if (Filtro === '2meses') {
-                Actual.setDate(Actual.getDate() - 60);
-                Actual2.setDate(Actual2.getDate() - 30);
-                const compra = await Compra.paginate(
-                    { Fecha_compra: { $gt: Actual, $lt: Actual2 } },
-                    { page, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                // console.log(compra)
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-            } else if (Filtro === '3meses') {
-                Actual.setDate(Actual.getDate() - 90);
-                Actual2.setDate(Actual2.getDate() - 60);
-
-                const compra = await Compra.paginate(
-                    { Fecha_compra: { $gt: Actual, $lt: Actual2 } },
-                    { page, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-
-                // console.log(compra)
-            } else {
-                const compra = await Compra.paginate(
-                    { $expr: { $eq: [{ $year: '$Fecha_compra' }, Filtro] } },
-                    { page, limit: 30 }
-                );
-                var SubTotal = [];
-                var Total = 0;
-                for (b = 0; b < compra.docs.length; b++) {
-                    const { ProductosComprados } = compra.docs[b];
-                    for (a = 0; a < ProductosComprados.length; a++) {
-                        suma =
-                            ProductosComprados[a].precio *
-                            ProductosComprados[a].cantidad;
-                        SubTotal.push(suma);
-                    }
-                }
-                const FiltroPaginado = true;
-
-                res.render('HistorialCompras', {
-                    IdUsuario,
-                    compra,
-                    roles: role,
-                    loggedIn: true,
-                    años,
-                    SubTotal,
-                    FiltroPaginado,
-                    Filtro,
-                });
-            }
-        }
-    } else {
-        res.redirect('/');
+function construirQuery(filtro, consulta, consulta2) {
+    const haceDias = (dias) => {
+        const fecha = new Date();
+        fecha.setDate(fecha.getDate() - dias);
+        return fecha;
+    };
+    switch (filtro) {
+        case '1mes': return { Fecha_compra: { $gt: haceDias(30) } };
+        case '2meses': return { Fecha_compra: { $gt: haceDias(60), $lt: haceDias(30) } };
+        case '3meses': return { Fecha_compra: { $gt: haceDias(90), $lt: haceDias(60) } };
+        case 'NombreProducto': return { ProductosComprados: { $elemMatch: { nombre: { $regex: escapeRegex(consulta), $options: 'i' } } } };
+        case 'NombreCliente': return { Nombre_comprador: { $regex: escapeRegex(consulta), $options: 'i' } };
+        case 'IdTrans': return { Id_transaccion: { $regex: escapeRegex(consulta) } };
+        case 'Precio': return { ProductosComprados: { $elemMatch: { precio: { $gte: Number(consulta), $lte: Number(consulta2) } } } };
+        case 'SubTotal': return { PrecioTotal: { $gte: Number(consulta), $lte: Number(consulta2) } };
+        default: return { $expr: { $eq: [{ $year: '$Fecha_compra' }, Number(filtro)] } };
     }
+}
+
+module.exports = async (req, res) => {
+    const usuario = req.session.passport.user;
+    const Filtro = req.body.FiltroHistorial || req.body.Filtro2 || req.query.Filtro;
+    const consulta = req.body.busqueda ?? req.body.BusquedaPrecios ?? req.query.consulta;
+    const consulta2 = req.body.BusquedaPrecios2 ?? req.query.consulta2;
+    const condiciones = [construirQuery(Filtro, consulta, consulta2), { status: 'approved' }];
+    if (usuario.role !== 'admin') condiciones.push({ Id_usuario: usuario.id });
+
+    const [compra, años] = await Promise.all([
+        Compra.paginate({ $and: condiciones }, {
+            page: Math.max(1, Number(req.query.page) || 1),
+            limit: 30,
+            sort: { Fecha_compra: -1 },
+        }),
+        obtenerAnos(),
+    ]);
+
+    res.render('HistorialCompras', {
+        IdUsuario: usuario.id,
+        compra,
+        años,
+        SubTotal: compra.docs.flatMap((c) => c.ProductosComprados.map((p) => p.precio * p.cantidad)),
+        FiltroPaginado: true,
+        Filtro,
+        consulta,
+        consulta2,
+        EstadoFijar: 'ninguno',
+    });
 };
 
-module.exports = FiltrosCompras;
-
-// Compra.find({ Fecha_compra : { $gt:(Actual), $lt:Fecha_compra(Actual)}})
-
-//
-
-// console.log(compra[i].Fecha_compra)
-// console.log(Actual - compra[i].Fecha_compra)
+module.exports.construirQuery = construirQuery;

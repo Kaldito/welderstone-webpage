@@ -1,107 +1,38 @@
 const Compra = require('../models/compra');
-const Producto = require('../models/Productos.js');
-const Años = require('../models/Años');
+const Anos = require('../models/Años');
+
+async function obtenerAnos() {
+    const actual = new Date().getFullYear();
+    const registro = await Anos.findOneAndUpdate(
+        { valor: 'unico' },
+        { $addToSet: { años: { año: actual } } },
+        { upsert: true, new: true }
+    );
+    return registro.años || [];
+}
 
 module.exports = async (req, res) => {
-    let role = 'viewer';
-    const page = req.query.page;
+    const usuario = req.session.passport.user;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const query = { status: 'approved' };
+    if (usuario.role !== 'admin') query.Id_usuario = usuario.id;
 
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        const IdUsuario = req.session.passport.user.id;
-        if (page === undefined) {
-            // solo renderizar las aprobadas y eliminar las no aprobadas
-            const compra = await Compra.paginate(
-                { status: 'approved' },
-                { page: 1, limit: 30 }
-            );
-            const añocreado = await Años.find({});
-            const { años } = añocreado[0];
-            var AñoNuevo = new Date();
-            AñoNuevo = AñoNuevo.getFullYear();
-            for (i = 0; i < años.length; i++) {
-                if (AñoNuevo !== años[i].año) {
-                    await Años.updateOne(
-                        { valor: 'unico' },
-                        { $push: { años: { año: AñoNuevo } } }
-                    );
-                }
-            }
+    const [compra, años] = await Promise.all([
+        Compra.paginate(query, { page, limit: 30, sort: { Fecha_compra: -1 } }),
+        obtenerAnos(),
+    ]);
 
-            var SubTotal = [];
-            var Total = 0;
-            for (b = 0; b < compra.docs.length; b++) {
-                const { ProductosComprados } = compra.docs[b];
-                for (a = 0; a < ProductosComprados.length; a++) {
-                    suma =
-                        ProductosComprados[a].precio *
-                        ProductosComprados[a].cantidad;
-                    SubTotal.push(suma);
-                }
-            }
-            const FiltroPaginado = false;
-            const Filtro = 'ninguno';
-            var EstadoFijar = 'ninguno';
-            res.render('HistorialCompras', {
-                IdUsuario,
-                compra,
-                roles: role,
-                loggedIn: true,
-                años,
-                SubTotal,
-                FiltroPaginado,
-                Filtro,
-                EstadoFijar,
-            });
-        } else if (page != undefined) {
-            const compra = await Compra.paginate(
-                { status: 'approved' },
-                { page, limit: 30 }
-            );
-
-            // solo renderizar las aprobadas y eliminar las no aprobadas
-
-            const añocreado = await Años.find({});
-            const { años } = añocreado[0];
-
-            var AñoNuevo = new Date();
-            AñoNuevo = AñoNuevo.getFullYear();
-            for (i = 0; i < años.length; i++) {
-                if (AñoNuevo !== años[i].año) {
-                    await Años.updateOne(
-                        { valor: 'unico' },
-                        { $push: { años: { año: AñoNuevo } } }
-                    );
-                }
-            }
-            var SubTotal = [];
-            var Total = 0;
-            for (b = 0; b < compra.docs.length; b++) {
-                const { ProductosComprados } = compra.docs[b];
-                for (a = 0; a < ProductosComprados.length; a++) {
-                    suma =
-                        ProductosComprados[a].precio *
-                        ProductosComprados[a].cantidad;
-                    SubTotal.push(suma);
-                }
-            }
-            const FiltroPaginado = false;
-            const Filtro = 'ninguno';
-            var EstadoFijar = 'ninguno';
-
-            res.render('HistorialCompras', {
-                IdUsuario,
-                compra,
-                roles: role,
-                loggedIn: true,
-                años,
-                SubTotal,
-                FiltroPaginado,
-                Filtro,
-                EstadoFijar,
-            });
-        }
-    }
+    res.render('HistorialCompras', {
+        IdUsuario: usuario.id,
+        compra,
+        años,
+        SubTotal: compra.docs.flatMap((c) =>
+            c.ProductosComprados.map((p) => p.precio * p.cantidad)
+        ),
+        FiltroPaginado: false,
+        Filtro: 'ninguno',
+        EstadoFijar: 'ninguno',
+    });
 };
 
-//       await Años.updateOne({valor:"unico"},{$push:{años:{año:2023}}},{upsert:true})
+module.exports.obtenerAnos = obtenerAnos;

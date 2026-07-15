@@ -10,7 +10,6 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const FacebookStrategy = require('passport-facebook').Strategy;
 const MicrosoftStrategy = require('passport-microsoft').Strategy;
 const cors = require('cors');
-const mercadopago = require('mercadopago');
 const fs = require('fs');
 const nodemailer = require('nodemailer');
 const axios = require('axios');
@@ -34,6 +33,7 @@ function nocache(req, res, next) {
 // ---------------- APP CONFIG ---------------- //
 const app = new express();
 app.use(bodyParser.urlencoded({ extended: true }));
+app.use(express.json());
 app.use(express.static('public'));
 app.use(fileUpload());
 app.use(cors());
@@ -220,7 +220,6 @@ const DesplieguePdf = require('./controllers/pdfPost');
 const dataFormGET = require('./controllers/data_formGet');
 const dataFormPOST = require('./controllers/data_formPost');
 const productoEditarGet = require('./controllers/productoEditarGET');
-const FiltrosCompras2 = require('./controllers/FiltrosCompras2');
 const PanelUsuarios = require('./controllers/PanelUsuarios');
 const Roles = require('./controllers/Roles');
 const facturaProductos = require('./controllers/facturaProductos');
@@ -262,99 +261,11 @@ const RetencionesRouter = require('./controllers/RetencionesRouter')
 const OrganizacionesRouter = require('./controllers/OrganizacionesRouter')
 const CarruselImagenes = require('./controllers/CarruselImagenes')
 const FacturaVistaPrevia = require('./controllers/FacturaVistaPrevia')
+const compras = require('./controllers/compras');
 
 
-// MercadoPago
-
-// global.CantidadCarro = await cart.find({}).count()
-
-mercadopago.configure({
-    access_token: process.env.MERCADOPAGO_ACCESS_TOKEN,
-});
-
-// TEST-3839284531017998-020712-ac9e468d300f8fc099e58dfb6672b92b-1050032368
-app.post('/create_preference', async (req, res) => {
-    console.log(req.body);
-    const compras = [];
-    let suma = 0;
-    for (i = 1; i < req.body.precio.length; i++) {
-        compras.push({
-            tittle: req.body.nombre[i],
-            unit_price: Number(req.body.precio[i]),
-            quantity: Number(req.body.amount[i]),
-        });
-        suma = suma + req.body.amount[i] * req.body.precio[i];
-    }
-
-    const preference = {
-        items: compras,
-
-        back_urls: {
-            success: 'https://welderstoneprueba.onrender.com/feedback',
-            failure: 'https://welderstoneprueba.onrender.com/feedback',
-            pending: 'https://welderstoneprueba.onrender.com/feedback',
-        },
-        auto_return: 'approved',
-        // notification_url: "https://welderstoneprueba.onrender.com/feedback", //Por ahora tendrá que ser local, una vez levantado el servidor /feedback al final del URL
-        notification_url: 'https://welderstoneprueba.onrender.com/feedback',
-    };
-
-    mercadopago.preferences
-        .create(preference)
-        .then(async function (response) {
-            const Compra = require('./models/compra');
-            const IdUsuario = req.session.passport.user.id;
-            const today = new Date();
-
-            const date =
-                today.getFullYear() +
-                '-' +
-                (today.getMonth() + 1) +
-                '-' +
-                today.getDate();
-
-            await Compra.create({
-                PrecioTotal: suma,
-                Id_usuario: IdUsuario,
-                Id_transaccion: response.body.id,
-                Fecha_compra: date,
-            });
-            for (a = 1; a < req.body.precio.length; a++) {
-                await Compra.updateOne(
-                    { Id_usuario: IdUsuario, Id_transaccion: response.body.id },
-                    {
-                        $push: {
-                            ProductosComprados: {
-                                nombre: req.body.nombre[a],
-                                precio: req.body.precio[a],
-                                cantidad: req.body.amount[a],
-                                image: req.body.image[a],
-                                unidad: req.body.unidad[a],
-                                codigo: req.body.codigo[a],
-                                iva: req.body.iva[a],
-                            },
-                        },
-                    }
-                );
-            }
-            let role = 'viewer';
-            let logged = false;
-            if (req.session?.passport?.user != undefined) {
-                role = req.session.passport.user.role;
-                logged = true;
-            }
-            res.render('mercado', {
-                response,
-                preference,
-                roles: role,
-                IdUsuario,
-                loggedIn: logged,
-            });
-        })
-        .catch(function (error) {
-            console.log(error);
-        });
-});
+// MercadoPago: usa el carrito y precios actuales de la base de datos.
+app.post('/create_preference', conSesion, compras.crearPreferencia);
 
 app.use('/whatsapp', async (req, res) => {
     //console.log(req.query.Numero);
@@ -419,43 +330,8 @@ app.use('/whatsapp', async (req, res) => {
 
 app.post('/cotizacion', conSesion, cotizacion);
 
-app.get('/feedback', async function (request, response) {
-    const Compra = require('./models/compra');
-    const Cart = require('./models/Cart');
-    const IdUsuario = request.session.passport.user.id;
-
-    const accountSid = process.env.accountSid;
-    const authToken = process.env.authToken;
-
-    const client = require('twilio')(accountSid, authToken);
-
-    await Compra.updateOne(
-        { Id_transaccion: request.query.preference_id },
-        {
-            $set: {
-                Id_pago: request.query.payment_id,
-                Orden_mercancia: request.query.merchant_order_id,
-                Nombre_comprador: request.user.username,
-                status: request.query.status,
-            },
-        }
-    );
-    await Cart.deleteMany({ UsuarioId: IdUsuario });
-
-    client.messages
-        .create({
-            from: 'whatsapp:+14155238886',
-            body: `
-        Compra realizada, Id de la transacción: ${request.query.preference_id}
-        
-        `,
-            to: 'whatsapp:+5218715634557',
-        })
-        .then((message) => console.log(message.sid))
-        .catch((error) => console.log(error));
-
-    response.redirect('/');
-});
+app.get('/feedback', compras.feedback);
+app.post('/feedback', compras.feedback);
 
 app.use('/notificar', (req, res) => {
     console.log('notificar');
@@ -612,11 +488,11 @@ app.use('/products-cart/:productId', conSesion, putProduct);
 app.post('/products-cart2', conSesion, addProductCart2);
 
 // compras
-app.get('/HistorialCompras', HistorialCompras);
-app.get('/factura', factura);
-app.use('/FiltrosCompras', FiltrosCompras);
-app.use('/FiltrosCompras2', FiltrosCompras2);
-app.get('/facturaProductos', facturaProductos);
+app.get('/HistorialCompras', conSesion, HistorialCompras);
+app.get('/factura', conSesion, factura);
+app.use('/FiltrosCompras', conSesion, FiltrosCompras);
+app.use('/FiltrosCompras2', conSesion, FiltrosCompras);
+app.get('/facturaProductos', conSesion, facturaProductos);
 
 // cotizaciones
 app.get('/cotizacionProductos', conSesion, cotizacionProductos);
@@ -633,19 +509,19 @@ app.use('/Roles', Roles);
 app.use('/FiltrosUsuarios', FiltrosUsuarios);
 app.use('/FiltrosUsuarios2', FiltrosUsuarios2);
 // envios
-app.get('/envios', envios);
-app.use('/FiltroEnvios', FiltroEnvios);
-app.post('/infoEnvios', infoEnvios);
+app.get('/envios', conRol('admin', 'Ventas'), envios);
+app.use('/FiltroEnvios', conRol('admin', 'Ventas'), FiltroEnvios);
+app.post('/infoEnvios', conSesion, infoEnvios);
 app.post('/infoCotizaciones', conRol('admin', 'Cotizacion', 'Ventas'), infoCotizaciones);
 
-app.post('/FiltroEnviosPost', FiltroEnviosPost);
+app.post('/FiltroEnviosPost', conRol('admin', 'Ventas'), FiltroEnviosPost);
 //FacturAPI
 app.post('/CrearCliente',CrearCliente)
 app.use('/BorrarCliente/:id', BorrarCliente);
 app.get('/EditarCliente/FacturApi/:id',EditarCliente)
 app.post('/EditarClientePOST',EditarClientePOST)
 app.post('/BuscarCliente',BuscarCliente)
-app.get('/popup/:id', async (req, res) => {
+app.get('/popup/:id', conSesion, async (req, res) => {
     const compra = require('./models/compra');
     let role = 'viewer';
     let logged = false;
@@ -654,7 +530,12 @@ app.get('/popup/:id', async (req, res) => {
         logged = true;
     }
     const id = req.params.id;
-    const Compra = await compra.find({ Id_transaccion: id });
+    const filtro = { Id_transaccion: id };
+    if (role !== 'admin' && role !== 'Ventas') {
+        filtro.Id_usuario = req.session.passport.user.id;
+    }
+    const Compra = await compra.find(filtro);
+    if (!Compra.length) return res.status(404).send('Compra no encontrada');
     const EstadoFijar = Compra[0].Estado;
     const title = `${id}`;
     const content = `This is popup ${id}`;

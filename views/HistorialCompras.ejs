@@ -148,7 +148,7 @@
 <!--Vista de Usuario-->
 
 <% for (var a = 0; a < compra.docs.length; a++) { %>
-    <% if( roles !== 'admin' && compra.docs[a].status === 'approved' && compra.docs.Id_usuario === IdUsuario){ %>
+    <% if( roles !== 'admin' && compra.docs[a].status === 'approved' && compra.docs[a].Id_usuario === IdUsuario){ %>
 
         <% const {ProductosComprados} = compra.docs[a] %> 
 

@@ -116,42 +116,6 @@
 <div class="row mt-5">
     <div class="col-md-6 offset-md-3">
         <form action="/create_preference" method="POST" >
-            <input type="hidden" name="precio" value="0"> 
-            <input type="hidden" name="amount" value="0">  
-            <input type="hidden" name="nombre" value="0"> 
-            <input type="hidden" name="image" value="0"> 
-            <input type="hidden" name="unidad" value="0"> 
-            <input type="hidden" name="codigo" value="0"> 
-            <input type="hidden" name="iva" value="0"> 
-            <input type="hidden" name="_id" value="0"> 
-
-
-        <% for (var a = 0; a < productos.length; a++) { %>
-
-
-            <% for (var b = 0; b < Sumas.length; b++) { %>
-
-                <% if( productos[a].nombre === Sumas[b].nombre && IdUsuario === Sumas[b].UsuarioId ){ %>
-      
-
-            <input type="hidden" name="amount" value="<%=Sumas[b].amount%>">    
-            <input type="hidden" name="precio" value="<%=Sumas[b].precio%>"> 
-            <input type="hidden" name="nombre" value="<%=Sumas[b].nombre%>"> 
-            <input type="hidden" name="image" value="<%=Sumas[b].image%>"> 
-            <input type="hidden" name="unidad" value="<%=productos[a].unidad%>"> 
-            <input type="hidden" name="codigo" value="<%=productos[a].Codigo%>"> 
-            <input type="hidden" name="iva" value="<%=productos[a].iva%>"> 
-            <input type="hidden" name="_id" value=<%=productos[a]._id%>"> 
-
-
-       
-
-       
-        <% } %> 
-                                   
-
-        <% } %> 
-        <% } %>
         <hr>
     
                  <% if( HayProductoUsuario >0 ){ %>
