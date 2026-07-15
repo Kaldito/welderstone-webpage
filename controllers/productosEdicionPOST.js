@@ -1,7 +1,7 @@
 const Producto = require('../models/Productos.js');
 const Cart = require('../models/Cart');
-const AWS = require('aws-sdk');
 const { calcularPrecio, sincronizarCarritos } = require('../services/precios');
+const { subirImagen } = require('../services/s3');
 
 // Junta las especificaciones fijas del formulario con las agregadas
 // dinámicamente (hiddenEspecificacionesNombre[i]/Desc[i]) en arrays paralelos.
@@ -85,25 +85,10 @@ module.exports = async (req, res) => {
         );
 
         // --- 3. Imágenes ---
-        AWS.config.update({
-            accessKeyId: process.env.accessKeyId,
-            secretAccessKey: process.env.secretAccessKey,
-        });
-        const s3 = new AWS.S3();
-        const subirImagen = async (image, key) => {
-            const uploadParams = {
-                Bucket: 'welderstonebucket',
-                Key: 'Imagenes/' + key,
-                Body: image.data,
-            };
-            await s3.upload(uploadParams).promise();
-            return 'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + key;
-        };
-
         // Imagen principal nueva (si se subió)
         if (req.files && req.files.image) {
             try {
-                const url = await subirImagen(req.files.image, id + req.files.image.name);
+                const url = await subirImagen(id, req.files.image);
                 await Producto.updateOne({ _id: id }, { $set: { image: url } });
                 await Cart.updateMany({ idProducto: id }, { $set: { image: url } });
             } catch (error) {
@@ -122,7 +107,7 @@ module.exports = async (req, res) => {
                 const nuevas = [];
                 for (const image of archivos) {
                     if (image && image.data) {
-                        nuevas.push(await subirImagen(image, id + image.name));
+                        nuevas.push(await subirImagen(id, image));
                     }
                 }
                 if (nuevas.length > 0) {

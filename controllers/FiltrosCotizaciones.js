@@ -1,5 +1,5 @@
 const Cotizacion = require('../models/cotizaciones.js');
-const Años = require('../models/Años');
+const { obtenerAnos } = require('./CotizacionesHistorial');
 
 // Filtros del historial de cotizaciones. Unifica los antiguos
 // FiltrosCotizaciones (fechas) y FiltrosCotizaciones2 (búsquedas), que eran
@@ -56,12 +56,8 @@ function construirQuery(Filtro, consulta, consulta2) {
 }
 
 module.exports = async (req, res) => {
-    if (req.session?.passport?.user === undefined) {
-        return res.redirect('/');
-    }
-
-    const role = req.session.passport.user.role;
-    const IdUsuario = req.session.passport.user.id;
+    const usuario = req.session.passport.user;
+    const IdUsuario = usuario.id;
     const page = req.query.page || 1;
 
     // POST inicial (formularios) o GET de paginación (query params)
@@ -71,19 +67,22 @@ module.exports = async (req, res) => {
         req.body.busqueda ?? req.body.BusquedaPrecios ?? req.query.consulta;
     const consulta2 = req.body.BusquedaPrecios2 ?? req.query.consulta2;
 
-    const añocreado = await Años.find({});
-    const { años } = añocreado[0];
+    const años = await obtenerAnos();
+
+    const query = construirQuery(Filtro, consulta, consulta2);
+    const filtroSeguro =
+        usuario.role === 'admin'
+            ? query
+            : { $and: [query, { Id_usuario: usuario.id }] };
 
     const cotizaciones = await Cotizacion.paginate(
-        construirQuery(Filtro, consulta, consulta2),
+        filtroSeguro,
         { page, limit: 30 }
     );
 
     res.render('CotizacionesHistorial', {
         IdUsuario,
         cotizaciones,
-        roles: role,
-        loggedIn: true,
         años,
         FiltroPaginado: true,
         Filtro,

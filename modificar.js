@@ -1,47 +1,45 @@
-const fs = require('fs');
+require('dotenv').config();
+const fs = require('fs/promises');
 const path = require('path');
 
-// Ruta del archivo JSON
-const inputFilePath = path.join(__dirname, 'productosFinal.json'); // Reemplaza 'input.json' con el nombre de tu archivo JSON de entrada
-const outputFilePath = path.join(__dirname, 'productos.json'); // Reemplaza 'output.json' con el nombre de tu archivo JSON de salida
+function extraerId(documento) {
+    if (typeof documento?._id === 'string') return documento._id;
+    if (typeof documento?._id?.$oid === 'string') return documento._id.$oid;
+    return null;
+}
 
-// Leer el archivo JSON
-fs.readFile(inputFilePath, 'utf8', (err, data) => {
-  if (err) {
-    console.error('Error al leer el archivo:', err);
-    return;
-  }
+function transformarDocumentos(documentos, baseUrl = 'https://welderstone.com') {
+    const origen = Array.isArray(documentos) ? documentos : [];
+    const base = String(baseUrl).replace(/\/+$/, '');
 
-  // Parsear el contenido del archivo JSON
-  let documents = JSON.parse(data);
+    return origen.map((documento) => {
+        const id = extraerId(documento);
+        if (!id) return { ...documento };
+        return {
+            ...documento,
+            _id: id,
+            enlace: `${base}/productos/${id}`,
+        };
+    });
+}
 
-  // Procesar cada documento
-  documents = documents.map(doc => {
-    if (doc._id && typeof doc._id === 'string') {
-      // Asignar el nuevo campo "enlace"
-      doc.enlace = "welderstone.com/productos/" + doc._id;
-    } else if (doc._id && doc._id.$oid) {
-      // Extraer el valor de _id.$oid
-      const idValue = doc._id.$oid;
+async function ejecutar() {
+    const entrada = path.resolve(process.argv[2] || 'productosFinal.json');
+    const salida = path.resolve(process.argv[3] || 'productos.json');
+    const contenido = await fs.readFile(entrada, 'utf8');
+    const documentos = transformarDocumentos(
+        JSON.parse(contenido),
+        process.env.APP_BASE_URL
+    );
+    await fs.writeFile(salida, JSON.stringify(documentos, null, 2), 'utf8');
+    console.log(`JSON del chatbot guardado en ${salida}`);
+}
 
-      // Eliminar el campo _id actual
-      delete doc._id;
+if (require.main === module) {
+    ejecutar().catch((error) => {
+        console.error('No se pudo preparar el JSON del chatbot:', error.message);
+        process.exitCode = 1;
+    });
+}
 
-      // Asignar el valor extraído a un nuevo campo _id
-      doc._id = idValue;
-
-      // Agregar el nuevo campo "enlace"
-      doc.enlace = "welderstone.com/productos/" + idValue;
-    }
-    return doc;
-  });
-
-  // Escribir el archivo JSON modificado
-  fs.writeFile(outputFilePath, JSON.stringify(documents, null, 2), 'utf8', err => {
-    if (err) {
-      console.error('Error al escribir el archivo JSON:', err);
-      return;
-    }
-    console.log('Archivo JSON modificado guardado en', outputFilePath);
-  });
-});
+module.exports = { extraerId, transformarDocumentos };

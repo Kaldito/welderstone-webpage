@@ -1,14 +1,11 @@
 const PdfPrinter = require('pdfmake');
-const fs = require('fs');
-const path = require('path');
-const AWS = require('aws-sdk');
 const fonts = require('../pdf/fonts');
 const Cotizaciones = require('../models/cotizaciones.js');
+const { subirArchivo } = require('./s3');
 
 // Generación del PDF de cotización (antes vivía dentro de cotizacionProductos
 // y solo existía si el admin visitaba la página de detalle). Devuelve el PDF
-// como Buffer; además deja copia local en pdfs/ (compatibilidad) y lo sube a
-// S3 (fuente durable: el disco de Render es efímero).
+// como Buffer y deja la copia durable en S3.
 
 function construirDocCotizacion(cotizacion) {
     const body = cotizacion.ProductosComprados.map((producto) => [
@@ -118,8 +115,11 @@ function construirDocCotizacion(cotizacion) {
 
 // Genera el PDF de una cotización por Id_transaccion. Devuelve el Buffer,
 // o null si la cotización no existe.
-async function generarPdfCotizacion(idTransaccion) {
-    const cotizacion = await Cotizaciones.findOne({ Id_transaccion: idTransaccion });
+async function generarPdfCotizacion(idTransaccion, filtroAcceso = {}) {
+    const cotizacion = await Cotizaciones.findOne({
+        Id_transaccion: idTransaccion,
+        ...filtroAcceso,
+    });
     if (!cotizacion) {
         return null;
     }
@@ -134,26 +134,13 @@ async function generarPdfCotizacion(idTransaccion) {
         pdfDoc.end();
     });
 
-    // Copia local (compatibilidad con el flujo actual)
-    try {
-        fs.writeFileSync(path.join('pdfs', `${idTransaccion}.pdf`), buffer);
-    } catch (error) {
-        console.error('No se pudo escribir el PDF local:', error.message);
-    }
-
     // Copia durable en S3
     try {
-        const s3 = new AWS.S3({
-            accessKeyId: process.env.accessKeyId,
-            secretAccessKey: process.env.secretAccessKey,
-        });
-        await s3
-            .upload({
-                Bucket: 'welderstonebucket',
-                Key: `pdfs/${idTransaccion}.pdf`,
-                Body: buffer,
-            })
-            .promise();
+        await subirArchivo(
+            `pdfs/${idTransaccion}.pdf`,
+            buffer,
+            'application/pdf'
+        );
     } catch (error) {
         console.error('No se pudo subir el PDF de cotización a S3:', error.message);
     }
@@ -165,7 +152,13 @@ async function generarPdfCotizacion(idTransaccion) {
 async function descargarPdfCotizacion(req, res) {
     try {
         const idTransaccion = req.query.IdTrans;
-        const buffer = await generarPdfCotizacion(idTransaccion);
+        const usuario = req.session.passport.user;
+        const filtroAcceso =
+            usuario.role === 'admin' ? {} : { Id_usuario: usuario.id };
+        const buffer = await generarPdfCotizacion(
+            idTransaccion,
+            filtroAcceso
+        );
         if (!buffer) {
             return res.status(404).send('Cotización no encontrada');
         }

@@ -1,8 +1,7 @@
 const Producto = require('../models/Productos.js');
 const Material = require('../models/materiales.js');
-const path = require('path');
-const AWS = require('aws-sdk');
 const { calcularPrecio } = require('../services/precios');
+const { subirImagen } = require('../services/s3');
 
 module.exports = async (req, res) => {
     try {
@@ -70,38 +69,24 @@ module.exports = async (req, res) => {
         // Guardar el producto en la base de datos
         await nuevoProducto.save();
 
-        // Configurar y subir imágenes a AWS S3
-        AWS.config.update({
-            accessKeyId: process.env.accessKeyId,
-            secretAccessKey: process.env.secretAccessKey,
-        });
-        const s3 = new AWS.S3();
-
-        const uploadImage = async (image, key) => {
-            const uploadParams = {
-                Bucket: 'welderstonebucket',
-                Key: 'Imagenes/' + key,
-                Body: image.data,
-            };
-            return s3.upload(uploadParams).promise();
-        };
-
         if (req.files && req.files.image) {
             const mainImage = req.files.image;
-            const mainImageKey = `${req.body.Codigo}${mainImage.name}`;
-            await uploadImage(mainImage, mainImageKey);
-            nuevoProducto.image = `https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/${mainImageKey}`;
+            nuevoProducto.image = await subirImagen(
+                req.body.Codigo,
+                mainImage
+            );
         }
 
         const additionalImages = [];
-        const keys = Object.keys(req.files || {});
-        for (let i = 2; i <= keys.length; i++) {
-            const imageKey = `image${i}`;
-            if (req.files[imageKey]) {
-                const image = req.files[imageKey];
-                const imageName = `${req.body.Codigo}${image.name}`;
-                await uploadImage(image, imageName);
-                additionalImages.push(`https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/${imageName}`);
+        const keys = Object.keys(req.files || {}).filter((key) =>
+            /^image\d+$/.test(key)
+        );
+        for (const imageKey of keys) {
+            const archivos = [].concat(req.files[imageKey]);
+            for (const image of archivos) {
+                additionalImages.push(
+                    await subirImagen(req.body.Codigo, image)
+                );
             }
         }
         nuevoProducto.image2 = additionalImages;
@@ -115,4 +100,3 @@ module.exports = async (req, res) => {
         res.status(500).send('Error al procesar la solicitud');
     }
 };
-

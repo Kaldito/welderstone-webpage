@@ -1,9 +1,6 @@
-module.exports = (req, res) => {
+module.exports = (req, res, next) => {
     req.logout(function (err) {
-        if (err) {
-            console.log(err);
-        } else {
-            res.redirect('/');
-        }
+        if (err) return next(err);
+        return res.redirect('/');
     });
 };

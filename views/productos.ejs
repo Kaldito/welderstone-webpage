@@ -540,6 +540,7 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-md-1">
+                                                    <% if (roles === "admin" || roles === "Proyectos") { %>
                                                     <!-- Editar producto -->
                                                     <a href="/productos/editar/<%=productos[a]._id%>">
                                                         <button type="button" class="btn btn-primary w-100 edit-button"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -576,12 +577,13 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <a href="/productos/borrar/<%= productos[a]._id %>" class="btn btn-danger">Eliminar</a>
+                <button type="submit" formmethod="post" formaction="/productos/borrar/<%= productos[a]._id %>" class="btn btn-danger">Eliminar</button>
             </div>
         </div>
     </div>
 </div>
 
+                                                    <% } %>
 
                                                     <a href="/DesplieguePdf?codigo=<%=productos[a].Codigo%>&amp;IdTrans=<%=productos[a]._id%>"><img src="./images/productos/PdfLogo.png" alt="Logo PDF" width="40px" height="50px" class="pdf"></a>
 

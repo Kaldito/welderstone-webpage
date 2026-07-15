@@ -42,7 +42,11 @@
               </div>
             </div>
             <div class="mt-4 text-center">
-              <a href="https://welderstonebucket.s3.amazonaws.com/pdfs/<%=IdTransaccion%><%=productodatos.Codigo%>.pdf" class="btn btn-primary mr-3">Descargar pdf</a>
+              <% if (pdfUrl) { %>
+                <a href="<%=pdfUrl%>" class="btn btn-primary mr-3">Descargar pdf</a>
+              <% } else { %>
+                <p class="text-danger">El PDF no pudo almacenarse. Intenta nuevamente.</p>
+              <% } %>
             </div>
             <div class="row mt-4">
               <div class="col-md-12">

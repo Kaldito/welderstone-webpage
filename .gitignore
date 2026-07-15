@@ -147,7 +147,7 @@ dist
 # PDFs de cotizaciones de clientes (generados en runtime, datos sensibles)
 pdfs/*.pdf
 !pdfs/.gitkeep
-# Exports de datos de la BD (alimentan al chatbot, se regeneran con modificar.js)
+# Exports locales de datos de la BD (se regeneran con modificar.js)
 /productos.json
 /productosFinal.json
 # Respaldos locales de colecciones (scripts/migrar-*)

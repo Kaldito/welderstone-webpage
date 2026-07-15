@@ -5,19 +5,23 @@ const { generarPdfCotizacion } = require('../services/pdf');
 // (la construcción del documento vive en services/pdf.js).
 module.exports = async (req, res) => {
     const IdTransaccion = req.query.IdTrans;
+    const usuario = req.session.passport.user;
+    const filtroAcceso =
+        usuario.role === 'admin' ? {} : { Id_usuario: usuario.id };
 
     const cotizacion = await Cotizaciones.findOne({
         Id_transaccion: IdTransaccion,
+        ...filtroAcceso,
     });
     if (!cotizacion) {
         return res.redirect('/CotizacionesHistorial');
     }
 
-    await generarPdfCotizacion(IdTransaccion);
+    await generarPdfCotizacion(IdTransaccion, filtroAcceso);
 
-    const role = req.session.passport.user.role;
-    const IdUsuario = req.session.passport.user.id;
-    const cotizaciones = await Cotizaciones.find({});
+    const role = usuario.role;
+    const IdUsuario = usuario.id;
+    const cotizaciones = await Cotizaciones.find(filtroAcceso);
 
     res.render('cotizacionProducto', {
         IdUsuario,

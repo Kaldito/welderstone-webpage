@@ -11,8 +11,8 @@ const dnsServers = process.env.DNS_SERVERS
 if (dnsServers?.length) dns.setServers(dnsServers);
 
 const express = require('express');
+require('express-async-errors');
 const mongoose = require('mongoose');
-const bodyParser = require('body-parser');
 const fileUpload = require('express-fileupload');
 const session = require('express-session');
 const passport = require('passport');
@@ -20,12 +20,8 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const FacebookStrategy = require('passport-facebook').Strategy;
 const MicrosoftStrategy = require('passport-microsoft').Strategy;
 const cors = require('cors');
-const fs = require('fs');
-const nodemailer = require('nodemailer');
-const axios = require('axios');
 // ---------------- MODELS ---------------- //
 const User = require('./models/User.js');
-const Cart = require('./models/Cart.js');
 const path = require('path');
 
 
@@ -41,21 +37,42 @@ function nocache(req, res, next) {
 }
 
 // ---------------- APP CONFIG ---------------- //
-const app = new express();
-app.use(bodyParser.urlencoded({ extended: true }));
+const app = express();
+const appBaseUrl = (process.env.APP_BASE_URL || 'http://localhost:3000').replace(
+    /\/+$/,
+    ''
+);
+
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
-app.use(express.static('public'));
-app.use(fileUpload());
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(
+    fileUpload({
+        abortOnLimit: true,
+        limits: { fileSize: 10 * 1024 * 1024 },
+    })
+);
 app.use(cors());
 app.set('view engine', 'ejs');
 // app.use(expressLayouts)
 
 // -------------- SESSION CONFIG -------------- //
+if (!process.env.SECRET) {
+    throw new Error('Falta la variable de entorno SECRET para las sesiones');
+}
+
 app.use(
     session({
         secret: process.env.SECRET,
         resave: false,
         saveUninitialized: false,
+        cookie: {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production',
+        },
     })
 );
 
@@ -66,6 +83,14 @@ app.use(passport.session());
 const { localesUsuario, conSesion, conRol } = require('./middleware/auth');
 app.use(localesUsuario);
 const accesoFacturacion = conRol('admin', 'contador');
+const accesoCatalogoInterno = conRol(
+    'admin',
+    'Cotizacion',
+    'Ventas',
+    'Proyectos'
+);
+const edicionMateriales = conRol('admin', 'Cotizacion');
+const edicionProductos = conRol('admin', 'Proyectos');
 
 // -------------- PASSPORT CONFIG -------------- //
 passport.use(User.createStrategy());
@@ -97,32 +122,44 @@ passport.deserializeUser(async function (user, cb) {
     }
 });
 
+async function completarUsuarioSocial(error, user, profile, campoId, done) {
+    if (error) return done(error);
+    if (!user) return done(new Error('No se pudo crear el usuario social'));
+
+    try {
+        if (user.role === undefined) {
+            user.username = profile.displayName;
+            user.role = 'costumer';
+            await User.updateOne(
+                { [campoId]: profile.id },
+                { $set: { username: user.username, role: user.role } }
+            );
+        }
+        return done(null, user);
+    } catch (actualizacionError) {
+        return done(actualizacionError);
+    }
+}
+
 // - Google OAuth
 passport.use(
     new GoogleStrategy(
         {
             clientID: process.env.GOOGLE_CLIENT_ID,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-            callbackURL: 'https://welderstone.com/auth/google/welderstone',
+            callbackURL: `${appBaseUrl}/auth/google/welderstone`,
         },
-        //https://welderstone.com/auth/google/welderstone
-        //http://localhost:3000/auth/google/welderstone
-        // http://welderstone.com/auth/google/welderstone
-        // http://localhost:3000/auth/google/welderstone
-        // https://welderstoneprueba.onrender.com/auth/google/welderstone
         function (accessToken, refreshToken, profile, cb) {
             User.findOrCreate(
                 { googleId: profile.id },
-                async function (err, user) {
-                    if (user?.role == undefined) {
-                        await User.updateMany(
-                            { googleId: user.googleId },
-                            { username: profile.displayName, role: 'costumer' }
-                        );
-                    }
-
-                    return cb(err, user);
-                }
+                (error, user) =>
+                    completarUsuarioSocial(
+                        error,
+                        user,
+                        profile,
+                        'googleId',
+                        cb
+                    )
             );
         }
     )
@@ -134,21 +171,19 @@ passport.use(
         {
             clientID: process.env.FACEBOOK_APP_ID,
             clientSecret: process.env.FACEBOOK_APP_SECRET,
-            callbackURL: 'http://welderstone/auth/facebook/welderstone',
+            callbackURL: `${appBaseUrl}/auth/facebook/welderstone`,
         },
         function (accessToken, refreshToken, profile, cb) {
             User.findOrCreate(
                 { facebookId: profile.id },
-                async function (err, user) {
-                    if (user?.role == undefined) {
-                        await User.updateMany(
-                            { facebookId: profile.id },
-                            { username: profile.displayName, role: 'costumer' }
-                        );
-                    }
-
-                    return cb(err, user);
-                }
+                (error, user) =>
+                    completarUsuarioSocial(
+                        error,
+                        user,
+                        profile,
+                        'facebookId',
+                        cb
+                    )
             );
         }
     )
@@ -161,7 +196,7 @@ passport.use(
             // Standard OAuth2 options
             clientID: process.env.MICROSOFT_APP_ID,
             clientSecret: process.env.MICROSOFT_APP_SECRET,
-            callbackURL: 'ttp://welderstone/auth/microsoft/welderstone',
+            callbackURL: `${appBaseUrl}/auth/microsoft/welderstone`,
             scope: ['user.read'],
             // Microsoft specific options
 
@@ -180,16 +215,14 @@ passport.use(
         function (accessToken, refreshToken, profile, done) {
             User.findOrCreate(
                 { microsftId: profile.id },
-                async function (err, user) {
-                    if (user?.role == undefined) {
-                        await User.updateMany(
-                            { microsftId: profile.id },
-                            { username: profile.displayName, role: 'costumer' }
-                        );
-                    }
-
-                    return done(err, user);
-                }
+                (error, user) =>
+                    completarUsuarioSocial(
+                        error,
+                        user,
+                        profile,
+                        'microsftId',
+                        done
+                    )
             );
         }
     )
@@ -197,13 +230,6 @@ passport.use(
 
 // ---------------- DATABASE ---------------- //
 mongoose.set('strictQuery', true);
-
-// mongodb://localhost:27017/Woolderstone
-/// /mongodb+srv://NoLeDeboANadie:rickygei@noledeboanadie.i6p3wc9.mongodb.net/Woolderstone
-
-// mongoose.connect('mongodb://localhost:27017/Woolderstone', {useNewUrlParser: true});
-// mongoose.connect("mongodb://0.0.0.0:27017/welderstoneDB");
-// mongodb+srv://Aaron:tamales@aaronproyecto.sfdk1.mongodb.net/Woolderstone,
 
 const inicioController = require('./controllers/inicio');
 const tiendaController = require('./controllers/tienda');
@@ -231,7 +257,6 @@ const SubFamiliaPrecio = require('./controllers/SubFamiliaPrecio');
 
 const putProduct = require('./controllers/PutProduct');
 const cart = require('./controllers/cart');
-const url = require('url');
 const HistorialCompras = require('./controllers/HistorialCompras');
 const factura = require('./controllers/factura');
 const FiltrosCompras = require('./controllers/FiltrosCompras');
@@ -286,76 +311,10 @@ const compras = require('./controllers/compras');
 
 // MercadoPago: usa el carrito y precios actuales de la base de datos.
 app.post('/create_preference', conSesion, compras.crearPreferencia);
-
-app.use('/whatsapp', async (req, res) => {
-    //console.log(req.query.Numero);
-    const accountSid = process.env.accountSid;
-    const authToken = process.env.authToken;
-    const client = require('twilio')(accountSid, authToken);
-    const AWS = require('aws-sdk');
-    const s3 = new AWS.S3({
-        accessKeyId: process.env.accessKeyId,
-        secretAccessKey: process.env.secretAccessKey,
-    });
-    const NombreLlave = req.query.Codigo;
-    const fileContent = fs.readFileSync(
-        './pdfs/' + `${req.query.IdTrans}` + `${req.query.Codigo}` + '.pdf'
-    );
-
-    const params = {
-        Bucket: 'welderstonebucket',
-        Key: NombreLlave + '.pdf',
-        Body: fileContent,
-    };
-
-    s3.putObject(params, function (err, data) {
-        if (err) {
-            console.error(err);
-        } else {
-            const url = s3.getSignedUrl('getObject', {
-                Bucket: 'welderstonebucket',
-                Key: NombreLlave + '.pdf',
-                Expires: 120,
-            });
-
-            //console.log(` ${url}`);
-
-            client.messages
-                .create({
-                    from: 'whatsapp:+14155238886',
-                    body:
-                        'Pdf de la cotización de tu producto solicitado  ' +
-                        `${url}`,
-                    to: 'whatsapp:+5218715634557',
-                })
-                .then((message) => console.log(message.sid))
-                .catch((error) => console.log(error));
-        }
-
-
-        /*
-        res.redirect(
-            '/pdfDescargar?codigo=' +
-                `${req.query.Codigo}` +
-                '&IdTrans=' +
-                `${req.query.IdTrans}`
-        );
-        */
-    });
-});
-
-
-
-
-
 app.post('/cotizacion', conSesion, cotizacion);
 
 app.get('/feedback', compras.feedback);
 app.post('/feedback', compras.feedback);
-
-app.use('/notificar', (req, res) => {
-    console.log('notificar');
-});
 
 const tiendaBusqueda = require('./controllers/tiendaBusqueda');
 const tiendaFiltros = require('./controllers/tiendaFiltros');
@@ -367,20 +326,25 @@ app.get('/tienda', tiendaController);
 app.get('/about', aboutGET);
 app.get('/login/:status', loginController);
 app.get('/logout', logoutController);
-app.get('/productos', nocache, productosGET);
+app.get('/productos', accesoCatalogoInterno, nocache, productosGET);
 // la ruta específica va antes que la genérica /productos/:id
-app.get('/productos/editar/:Id', nocache, productoEditarGet);
+app.get(
+    '/productos/editar/:Id',
+    edicionProductos,
+    nocache,
+    productoEditarGet
+);
 app.get('/productos/:id', productoGET);
-app.get('/materiales/:status', nocache, materialesGET);
+app.get('/materiales/:status', accesoCatalogoInterno, nocache, materialesGET);
 app.get('/tienda/busqueda/:filtro', tiendaFiltros);
-app.get('/data-form', dataFormGET);
+app.get('/data-form', conSesion, dataFormGET);
 app.get('/FacturaApi', accesoFacturacion, FacturaApi)
 app.get('/FacturApiClientes', accesoFacturacion, FacturApiClientes)
 app.get('/FacturApiProductos', accesoFacturacion, FacturApiProductos)
 app.post('/FacturApiBuscarProducto', accesoFacturacion, FacturApiBuscarProducto)
 app.post('/FacturApiCrearProductos', accesoFacturacion, FacturApiCrearProductos)
 app.get('/FacturApiEditarProductos/:id', accesoFacturacion, FacturApiEditarProductos)
-app.use('/CarruselImagenes',CarruselImagenes)
+app.use('/CarruselImagenes', conRol('admin'), CarruselImagenes)
 app.post('/FacturApiEditarProductosPOST', accesoFacturacion, FacturApiEditarProductosPOST)
 app.post('/FacturApiBorrarProductos/:id', accesoFacturacion, FacturApiBorrarProductos)
 app.use('/Recibos', accesoFacturacion, RecibosRouter)
@@ -433,66 +397,28 @@ app.get(
     }
 );
 
-app.use('/Email', async (req, res) => {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-    // Configurar el transporte de correo electrónico
-    const transporter = nodemailer.createTransport({
-        service: 'gmail',
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS,
-        },
-    });
-    const pdf = fs.readFileSync(
-        'pdfs/1307218136-2ea5ca3e-db15-4315-a560-8b8779b4eefc.pdf'
-    );
-
-    // Configurar las opciones del correo electrónico
-    const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: 'juanitperez8c@gmail.com',
-        subject: 'Asunto del correo electrónico',
-        text: 'Contenido del correo electrónico',
-        attachments: [
-            {
-                filename: 'archivo.pdf',
-                content: pdf,
-            },
-        ],
-    };
-
-    // Enviar el correo electrónico
-    transporter.sendMail(mailOptions, function (error, info) {
-        if (error) {
-            console.log(error);
-        } else {
-            console.log('Correo electrónico enviado: ' + info.response);
-        }
-    });
-});
-
 // PDF
-app.use('/pdfDescargar', pdfDescargar);
-app.use('/pdfCotizacion', pdfCotizacion);
+app.get('/pdfDescargar', conSesion, pdfDescargar);
+app.get('/pdfCotizacion', conSesion, pdfCotizacion);
 
 // - POST METHOD - //
-app.post('/data-form', dataFormPOST);
+app.post('/data-form', conSesion, dataFormPOST);
 
 // - Materiales
-app.post('/materiales/edicion', materialesEdicionPOST);
-app.post('/materiales/agregar', materialesAgregarPOST);
-app.post('/materiales/busqueda', materialesBusqueda);
-app.use('/material/borrar/:id', materialBorrar);
-app.use('/FamiliaPrecio', FamiliaPrecio);
-app.use('/SubFamiliaPrecio', SubFamiliaPrecio);
+app.post('/materiales/edicion', edicionMateriales, materialesEdicionPOST);
+app.post('/materiales/agregar', edicionMateriales, materialesAgregarPOST);
+app.post('/materiales/busqueda', accesoCatalogoInterno, materialesBusqueda);
+app.post('/material/borrar/:id', edicionMateriales, materialBorrar);
+app.post('/FamiliaPrecio', edicionMateriales, FamiliaPrecio);
+app.post('/SubFamiliaPrecio', edicionMateriales, SubFamiliaPrecio);
 
 // - Productos
-app.post('/productos/edicion', productosEdicionPOST);
-app.post('/productos/agregar', productosAgregarPOST);
-app.use('/productos/borrar/:id', productoBorrar);
-app.get('/AuthArticulos', AuthArticulos);
-app.post('/AuthArticulosPost', AuthArticulosPost);
-app.use('/DesplieguePdf', DesplieguePdf);
+app.post('/productos/edicion', edicionProductos, productosEdicionPOST);
+app.post('/productos/agregar', edicionProductos, productosAgregarPOST);
+app.post('/productos/borrar/:id', edicionProductos, productoBorrar);
+app.get('/AuthArticulos', conRol('admin'), AuthArticulos);
+app.post('/AuthArticulosPost', conRol('admin'), AuthArticulosPost);
+app.get('/DesplieguePdf', accesoCatalogoInterno, DesplieguePdf);
 
 // - Tienda
 app.post('/tienda/busqueda', tiendaBusqueda);
@@ -502,34 +428,41 @@ app.get('/products', getProducts);
 app.get('/cart', conSesion, cart);
 app.get('/products-cart', conSesion, getProductsCart);
 app.post('/products-cart', conSesion, addProductCart);
-app.use('/products-cart/:productId', conSesion, putProduct);
+app.post('/products-cart/:productId', conSesion, putProduct);
 
 app.post('/products-cart2', conSesion, addProductCart2);
 
 // compras
 app.get('/HistorialCompras', conSesion, HistorialCompras);
 app.get('/factura', conSesion, factura);
-app.use('/FiltrosCompras', conSesion, FiltrosCompras);
-app.use('/FiltrosCompras2', conSesion, FiltrosCompras);
+app.get('/FiltrosCompras', conSesion, FiltrosCompras);
+app.post('/FiltrosCompras', conSesion, FiltrosCompras);
+app.get('/FiltrosCompras2', conSesion, FiltrosCompras);
+app.post('/FiltrosCompras2', conSesion, FiltrosCompras);
 app.get('/facturaProductos', conSesion, facturaProductos);
 
 // cotizaciones
 app.get('/cotizacionProductos', conSesion, cotizacionProductos);
-app.get('/CotizacionesHistorial', CotizacionesHistorial);
+app.get('/CotizacionesHistorial', conSesion, CotizacionesHistorial);
 // ambos endpoints van al mismo controller unificado (fechas y búsquedas)
-app.use('/FiltrosCotizaciones', FiltrosCotizaciones);
-app.use('/FiltrosCotizaciones2', FiltrosCotizaciones);
+app.get('/FiltrosCotizaciones', conSesion, FiltrosCotizaciones);
+app.post('/FiltrosCotizaciones', conSesion, FiltrosCotizaciones);
+app.get('/FiltrosCotizaciones2', conSesion, FiltrosCotizaciones);
+app.post('/FiltrosCotizaciones2', conSesion, FiltrosCotizaciones);
 
 // usuarios
 app.get('/PanelUsuarios', conRol('admin'), PanelUsuarios);
 app.post('/Roles', conRol('admin'), Roles);
 
 // panelusuarios
-app.use('/FiltrosUsuarios', conRol('admin'), FiltrosUsuarios);
-app.use('/FiltrosUsuarios2', conRol('admin'), FiltrosUsuarios2);
+app.get('/FiltrosUsuarios', conRol('admin'), FiltrosUsuarios);
+app.post('/FiltrosUsuarios', conRol('admin'), FiltrosUsuarios);
+app.get('/FiltrosUsuarios2', conRol('admin'), FiltrosUsuarios2);
+app.post('/FiltrosUsuarios2', conRol('admin'), FiltrosUsuarios2);
 // envios
 app.get('/envios', conRol('admin', 'Ventas'), envios);
-app.use('/FiltroEnvios', conRol('admin', 'Ventas'), FiltroEnvios);
+app.get('/FiltroEnvios', conRol('admin', 'Ventas'), FiltroEnvios);
+app.post('/FiltroEnvios', conRol('admin', 'Ventas'), FiltroEnvios);
 app.post('/infoEnvios', conSesion, infoEnvios);
 app.post('/infoCotizaciones', conRol('admin', 'Cotizacion', 'Ventas'), infoCotizaciones);
 
@@ -568,27 +501,17 @@ app.get('/popup/:id', conSesion, async (req, res) => {
     });
 });
 
-app.get('/popup3/:id', async (req, res) => {
-    const User = require('./models/User.js');
+app.get('/popup3/:id', conSesion, async (req, res) => {
     const Cotizacion = require('./models/cotizaciones.js');
-    const id = req.params.id;
-    const title = `${id}`;
-    const cotizaciones = await Cotizacion.find({ Id_transaccion: id });
-    let role = 'viewer';
-    let logged = false;
-    if (req.session?.passport?.user != undefined) {
-        role = req.session.passport.user.role;
-        logged = true;
-    }
+    const usuario = req.session.passport.user;
+    const filtro = { Id_transaccion: req.params.id };
+    if (usuario.role !== 'admin') filtro.Id_usuario = usuario.id;
 
-    const content = `This is popup ${id}`;
-    res.render('popup3', {
-        title,
-        content,
-        roles: role,
-        loggedIn: logged,
-        cotizaciones,
-    });
+    const cotizaciones = await Cotizacion.find(filtro);
+    if (!cotizaciones.length) {
+        return res.status(404).send('Cotización no encontrada');
+    }
+    return res.render('popup3', { cotizaciones });
 });
 app.get('/popup4/:id', accesoFacturacion, async (req, res) => {
     const facturapi = require('./services/facturapi');
@@ -616,20 +539,85 @@ app.get('/popup6/:id', accesoFacturacion, (req, res) => {
 
 
 
-app.use((req, res) => res.render('notfound'));
+app.use((req, res) => res.status(404).render('notfound'));
+
+app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+
+    const candidato = Number(error.status || error.statusCode);
+    const status = candidato >= 400 && candidato < 600 ? candidato : 500;
+    console.error('Error HTTP no controlado:', error.message || 'sin detalle');
+    return res
+        .status(status)
+        .send(
+            status === 500
+                ? 'Ocurrió un error al procesar la solicitud'
+                : error.message
+        );
+});
 
 const PORT = process.env.PORT || 3000;
+let server;
 
 // No abrir el puerto hasta confirmar que MongoDB está disponible. Antes la
 // app anunciaba que estaba lista y después caía por una promesa rechazada.
-mongoose
-    .connect(process.env.MONGO_URL, { useNewUrlParser: true })
-    .then(() => {
-        app.listen(PORT, () => {
-            console.log(`App listening on port ${PORT}`);
+async function iniciarServidor({
+    mongoUrl = process.env.MONGO_URL,
+    port = PORT,
+} = {}) {
+    if (server) return server;
+    if (!mongoUrl) throw new Error('Falta la variable de entorno MONGO_URL');
+
+    await mongoose.connect(mongoUrl);
+    server = app.listen(port);
+
+    try {
+        await new Promise((resolve, reject) => {
+            server.once('listening', resolve);
+            server.once('error', reject);
         });
-    })
-    .catch((error) => {
+    } catch (error) {
+        server = undefined;
+        await mongoose.disconnect();
+        throw error;
+    }
+
+    console.log(`App listening on port ${server.address().port}`);
+    return server;
+}
+
+async function cerrarServidor() {
+    const servidorActual = server;
+    server = undefined;
+
+    if (servidorActual) {
+        await new Promise((resolve, reject) =>
+            servidorActual.close((error) => (error ? reject(error) : resolve()))
+        );
+    }
+    if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
+}
+
+if (require.main === module) {
+    iniciarServidor().catch((error) => {
         console.error('No se pudo conectar con MongoDB:', error.message);
         process.exitCode = 1;
     });
+
+    let cerrando = false;
+    const cerrarConSenal = async (senal) => {
+        if (cerrando) return;
+        cerrando = true;
+        try {
+            await cerrarServidor();
+            console.log(`Servidor cerrado por ${senal}`);
+        } catch (error) {
+            console.error('No se pudo cerrar el servidor:', error.message);
+            process.exitCode = 1;
+        }
+    };
+    process.once('SIGINT', () => cerrarConSenal('SIGINT'));
+    process.once('SIGTERM', () => cerrarConSenal('SIGTERM'));
+}
+
+module.exports = { app, cerrarServidor, iniciarServidor };

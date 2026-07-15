@@ -8,14 +8,18 @@ function usuarioActual(req) {
 // Sustituye a global.cantidad, que compartía el contador del carrito entre
 // todos los usuarios conectados al servidor.
 async function localesUsuario(req, res, next) {
-    const user = usuarioActual(req);
-    res.locals.roles = user?.role || 'viewer';
-    res.locals.loggedIn = Boolean(user);
-    res.locals.IdUsuario = user?.id;
-    res.locals.cantidad = user
-        ? await Cart.countDocuments({ UsuarioId: user.id })
-        : 0;
-    next();
+    try {
+        const user = usuarioActual(req);
+        res.locals.roles = user?.role || 'viewer';
+        res.locals.loggedIn = Boolean(user);
+        res.locals.IdUsuario = user?.id;
+        res.locals.cantidad = user
+            ? await Cart.countDocuments({ UsuarioId: user.id })
+            : 0;
+        return next();
+    } catch (error) {
+        return next(error);
+    }
 }
 
 // Exige sesión iniciada; si no hay, manda al login.

@@ -99,11 +99,11 @@
                                                         <i class="fa-solid fa-pen-to-square"></i>
                                                     </button>
                                                 </a>
-                                                <a href="/productos/borrar/<%= productos[a]._id %>" >
-                                                    <button type="button" class="btn btn-dark trash-button custom-button3">
+                                                <form action="/productos/borrar/<%= productos[a]._id %>" method="post">
+                                                    <button type="submit" class="btn btn-dark trash-button custom-button3">
                                                         <i class="fa-solid fa-trash"></i>
                                                     </button>
-                                                </a>
+                                                </form>
                                             </div>
                                         
                                             <!-- PDF Link -->
