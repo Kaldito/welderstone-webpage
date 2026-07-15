@@ -142,3 +142,11 @@ dist
 .svelte-kit
 
 # End of https://www.toptal.com/developers/gitignore/api/node
+
+### Welderstone ###
+# PDFs de cotizaciones de clientes (generados en runtime, datos sensibles)
+pdfs/*.pdf
+!pdfs/.gitkeep
+# Exports de datos de la BD (alimentan al chatbot, se regeneran con modificar.js)
+/productos.json
+/productosFinal.json

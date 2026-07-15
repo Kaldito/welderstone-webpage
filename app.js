@@ -269,8 +269,7 @@ const FacturaVistaPrevia = require('./controllers/FacturaVistaPrevia')
 // global.CantidadCarro = await cart.find({}).count()
 
 mercadopago.configure({
-    access_token:
-        'APP_USR-3363834709709437-021123-c67d96e1feb214bee0c7a3da3817a59f-1307218136',
+    access_token: process.env.MERCADOPAGO_ACCESS_TOKEN,
 });
 
 // TEST-3839284531017998-020712-ac9e468d300f8fc099e58dfb6672b92b-1050032368
@@ -425,8 +424,8 @@ app.get('/feedback', async function (request, response) {
     const Cart = require('./models/Cart');
     const IdUsuario = request.session.passport.user.id;
 
-    const accountSid = 'AC87cdadcbcb336292d4906e19e42e1391';
-    const authToken = '7ae5e6a2688df96fdde5e40025b6f4d1';
+    const accountSid = process.env.accountSid;
+    const authToken = process.env.authToken;
 
     const client = require('twilio')(accountSid, authToken);
 
@@ -557,8 +556,8 @@ app.use('/Email', async (req, res) => {
     const transporter = nodemailer.createTransport({
         service: 'gmail',
         auth: {
-            user: 'mraaronrodriguez373@gmail.com',
-            pass: 'nggokwzynambmfji',
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS,
         },
     });
     const pdf = fs.readFileSync(
@@ -567,7 +566,7 @@ app.use('/Email', async (req, res) => {
 
     // Configurar las opciones del correo electrónico
     const mailOptions = {
-        from: 'mraaronrodriguez373@gmail.com',
+        from: process.env.EMAIL_USER,
         to: 'juanitperez8c@gmail.com',
         subject: 'Asunto del correo electrónico',
         text: 'Contenido del correo electrónico',
@@ -707,8 +706,7 @@ app.get('/popup3/:id', async (req, res) => {
     });
 });
 app.get('/popup4/:id', async (req, res) => {
-    const Facturapi = require('facturapi');
-    const facturapi = new Facturapi('sk_test_EmR5KOQwAW391DLgBqLg0Rrle6VnG742MzdPlpZvaj');
+    const facturapi = require('./services/facturapi');
     const id = req.params.id;
     const searchResult = await facturapi.customers.retrieve(id);
 
@@ -729,8 +727,6 @@ app.get('/popup4/:id', async (req, res) => {
     });
 });
 app.get('/popup5/:id', async (req, res) => {
-    const Facturapi = require('facturapi');
-    const facturapi = new Facturapi('sk_test_EmR5KOQwAW391DLgBqLg0Rrle6VnG742MzdPlpZvaj');
     const id = req.params.id;
 
     let role = 'viewer';
@@ -750,8 +746,6 @@ app.get('/popup5/:id', async (req, res) => {
     });
 });
 app.get('/popup6/:id', async (req, res) => {
-    const Facturapi = require('facturapi');
-    const facturapi = new Facturapi('sk_test_EmR5KOQwAW391DLgBqLg0Rrle6VnG742MzdPlpZvaj');
     const id = req.params.id;
 
     let role = 'viewer';
