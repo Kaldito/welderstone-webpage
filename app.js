@@ -53,7 +53,7 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // roles, loggedIn, IdUsuario y cantidad (carrito) disponibles en todas las vistas
-const { localesUsuario, conSesion } = require('./middleware/auth');
+const { localesUsuario, conSesion, conRol } = require('./middleware/auth');
 app.use(localesUsuario);
 
 // -------------- PASSPORT CONFIG -------------- //
@@ -216,7 +216,6 @@ const factura = require('./controllers/factura');
 const FiltrosCompras = require('./controllers/FiltrosCompras');
 const pdfDescargar = require('./controllers/descargar');
 const pdfCotizacion = require('./controllers/descargarCotizacion');
-const pdfDescargarMultiple = require('./controllers/descargarMultiple');
 const DesplieguePdf = require('./controllers/pdfPost');
 const dataFormGET = require('./controllers/data_formGet');
 const dataFormPOST = require('./controllers/data_formPost');
@@ -233,7 +232,6 @@ const FiltroEnvios = require('./controllers/FiltroEnvios');
 const cotizacion = require('./controllers/cotizacion');
 const CotizacionesHistorial = require('./controllers/CotizacionesHistorial');
 const FiltrosCotizaciones = require('./controllers/FiltrosCotizaciones.js');
-const FiltrosCotizaciones2 = require('./controllers/FiltrosCotizaciones2.js');
 
 const infoCotizaciones = require('./controllers/infoCotizaciones');
 const AuthArticulos = require('./controllers/AuthArticulos');
@@ -419,7 +417,7 @@ app.use('/whatsapp', async (req, res) => {
 
 
 
-app.post('/cotizacion', cotizacion);
+app.post('/cotizacion', conSesion, cotizacion);
 
 app.get('/feedback', async function (request, response) {
     const Compra = require('./models/compra');
@@ -582,8 +580,6 @@ app.use('/Email', async (req, res) => {
 app.use('/pdfDescargar', pdfDescargar);
 app.use('/pdfCotizacion', pdfCotizacion);
 
-app.use('/DescargarMultiple', pdfDescargarMultiple);
-
 // - POST METHOD - //
 app.post('/data-form', dataFormPOST);
 
@@ -623,10 +619,11 @@ app.use('/FiltrosCompras2', FiltrosCompras2);
 app.get('/facturaProductos', facturaProductos);
 
 // cotizaciones
-app.get('/cotizacionProductos', cotizacionProductos);
+app.get('/cotizacionProductos', conSesion, cotizacionProductos);
 app.get('/CotizacionesHistorial', CotizacionesHistorial);
+// ambos endpoints van al mismo controller unificado (fechas y búsquedas)
 app.use('/FiltrosCotizaciones', FiltrosCotizaciones);
-app.use('/FiltrosCotizaciones2', FiltrosCotizaciones2);
+app.use('/FiltrosCotizaciones2', FiltrosCotizaciones);
 
 // usuarios
 app.get('/PanelUsuarios', PanelUsuarios);
@@ -639,7 +636,7 @@ app.use('/FiltrosUsuarios2', FiltrosUsuarios2);
 app.get('/envios', envios);
 app.use('/FiltroEnvios', FiltroEnvios);
 app.post('/infoEnvios', infoEnvios);
-app.post('/infoCotizaciones', infoCotizaciones);
+app.post('/infoCotizaciones', conRol('admin', 'Cotizacion', 'Ventas'), infoCotizaciones);
 
 app.post('/FiltroEnviosPost', FiltroEnviosPost);
 //FacturAPI

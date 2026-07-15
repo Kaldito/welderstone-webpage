@@ -1,8 +1,5 @@
-// const {content} = require("../pdf/pdfContent")
-const download = require('download');
+const { descargarPdfCotizacion } = require('../services/pdf');
 
-module.exports = async (req, res) => {
-    const IdTransaccion = req.query.IdTrans;
-
-    res.download('pdfs/' + IdTransaccion + '.pdf');
-};
+// GET /pdfCotizacion?IdTrans=... — genera el PDF al momento (ya no depende de
+// que exista un archivo en el disco local).
+module.exports = descargarPdfCotizacion;
