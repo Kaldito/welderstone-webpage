@@ -181,7 +181,7 @@ await Producto.updateOne(
     { _id: req.body.id },
     { $set: { precio: precioFinal } }
 );
-await sincronizarCarritos(producto.nombre, precioFinal);
+await sincronizarCarritos(producto, precioFinal);
 
 
 
@@ -213,8 +213,8 @@ try {
         { _id: req.body.id },
         { $set: { image: 'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + imageKey } }
     );
-    await Cart.update(
-        { _id: req.body.id },
+    await Cart.updateMany(
+        { idProducto: req.body.id },
         { $set: { image: 'https://welderstonebucket.s3.us-west-1.amazonaws.com/Imagenes/' + imageKey } }
     );
 }catch (error) {}
@@ -286,10 +286,6 @@ try {
             { _id: req.body.id },
             { $push: { image2: { $each: images } } }
         );
-        await Cart.update(
-            { _id: req.body.id },
-            { $push: { image2: { $each: images } } }
-        );
     }
 
 }catch (error) {
@@ -299,8 +295,8 @@ try {
                 { _id: req.body.id },
                 { $set: { nombre: req.body.nombre } }
             );
-            await Cart.update(
-                { _id: req.body.id },
+            await Cart.updateMany(
+                { idProducto: req.body.id },
                 { $set: { nombre: req.body.nombre } }
             );
         }

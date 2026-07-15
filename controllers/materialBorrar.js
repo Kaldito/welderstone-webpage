@@ -56,7 +56,7 @@ module.exports = async (req, res) => {
         });
 
         // Promesa de actualización para los carritos
-        cartUpdatePromises.push(sincronizarCarritos(producto.nombre, precio));
+        cartUpdatePromises.push(sincronizarCarritos(producto, precio));
     }
 
     // **Paso 4: Ejecutar actualizaciones en masa**

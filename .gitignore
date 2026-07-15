@@ -150,3 +150,5 @@ pdfs/*.pdf
 # Exports de datos de la BD (alimentan al chatbot, se regeneran con modificar.js)
 /productos.json
 /productosFinal.json
+# Respaldos locales de colecciones (scripts/migrar-*)
+backups/

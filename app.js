@@ -53,7 +53,7 @@ app.use(passport.initialize());
 app.use(passport.session());
 
 // roles, loggedIn, IdUsuario y cantidad (carrito) disponibles en todas las vistas
-const { localesUsuario } = require('./middleware/auth');
+const { localesUsuario, conSesion } = require('./middleware/auth');
 app.use(localesUsuario);
 
 // -------------- PASSPORT CONFIG -------------- //
@@ -609,14 +609,14 @@ app.use('/DesplieguePdf', DesplieguePdf);
 // - Tienda
 app.post('/tienda/busqueda', tiendaBusqueda);
 
-// carrito
+// carrito (todas requieren sesión: operan sobre el carrito del usuario)
 app.get('/products', getProducts);
-app.get('/cart', cart);
-app.get('/products-cart', getProductsCart);
-app.post('/products-cart', addProductCart);
-app.use('/products-cart/:productId', putProduct);
+app.get('/cart', conSesion, cart);
+app.get('/products-cart', conSesion, getProductsCart);
+app.post('/products-cart', conSesion, addProductCart);
+app.use('/products-cart/:productId', conSesion, putProduct);
 
-app.post('/products-cart2', addProductCart2);
+app.post('/products-cart2', conSesion, addProductCart2);
 
 // compras
 app.get('/HistorialCompras', HistorialCompras);

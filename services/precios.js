@@ -46,10 +46,12 @@ function calcularPrecio(producto) {
     return desglosarPrecio(producto).total;
 }
 
-// Refleja un precio nuevo en los carritos activos. El match es por nombre
-// porque así funciona todo el sistema hoy (Fase 2 lo cambiará a idProducto).
-async function sincronizarCarritos(nombreProducto, precio) {
-    await Cart.updateMany({ nombre: nombreProducto }, { $set: { precio } });
+// Refleja un precio nuevo en los carritos activos (match por idProducto).
+async function sincronizarCarritos(producto, precio) {
+    await Cart.updateMany(
+        { idProducto: String(producto._id) },
+        { $set: { precio } }
+    );
 }
 
 // Recalcula y guarda el precio de todos los productos que usan los materiales
@@ -72,7 +74,7 @@ async function recalcularPorMateriales(materialIds) {
                 update: { $set: { precio } },
             },
         });
-        cartUpdatePromises.push(sincronizarCarritos(producto.nombre, precio));
+        cartUpdatePromises.push(sincronizarCarritos(producto, precio));
     }
 
     if (productBulkOps.length > 0) {

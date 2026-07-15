@@ -108,15 +108,8 @@
                                     <h6>Cantidad</h6>
                                     <input class="form-control" type="number" value="0" min="1" style="width: 6rem;" name="cantidad">
                                 </div>
+                                <!-- El servidor lee nombre/precio/imagen de la BD -->
                                 <input type="hidden" name="idProducto" value="<%=productoDoc._id%>">
-                                <input type="hidden" name="id" value="<%=productoDoc._id%>">
-
-                                <input type="hidden" name="nombre" value="<%=productoDoc.nombre%>">
-                                <input type="hidden" name="image" value="<%=productoDoc.image%>">
-                                <input type="hidden" name="precio" value="<%=productoDoc.precio%>">
-                                <% if(loggedIn) { %>
-                                    <input type="hidden" name="UsuarioId" value="<%=IdUsuario%>"> 
-                                <% } %>
 
 
 
@@ -207,16 +200,10 @@
                                                 <!-- Nombre del producto -->
                                                 <h4 class="card-title"><%=relacionados[i].nombre%> </h4>
                                                 <form action="/products-cart" method="POST">
-                                                    <!-- Precio -->
-                                                    <input type="hidden" name="nombre" value="<%=relacionados[i].nombre%>">
-                                                    <input type="hidden" name="image" value="<%=relacionados[i].image%>">
-                                                    <input type="hidden" name="precio" value="<%=relacionados[i].precio%>">
-                                                    <input type="hidden" name="precio" value="<%=relacionados[i]._id%>">
+                                                    <!-- Antes mandaba el _id en un campo "precio" duplicado y sin
+                                                         idProducto: agregar un relacionado al carrito estaba roto -->
+                                                    <input type="hidden" name="idProducto" value="<%=relacionados[i]._id%>">
 
-                                                    <% if(loggedIn) { %>
-                                                        <input type="hidden" name="UsuarioId" value="<%=IdUsuario%>"> 
-                                                    <% } %>
-                                                    
                                                     <p class="card-text">Precio: <span class="price">$<%= relacionados[i].precio.toFixed(2).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') %></span></p>
                                                     
                                                     <% if(loggedIn) { %>

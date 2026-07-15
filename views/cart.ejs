@@ -78,26 +78,20 @@
                       var resultadoFixed = resultado.toFixed(2);
                     %><%= new Intl.NumberFormat('en-US').format(resultadoFixed) %></td>
                     <td>
-                        <form action="/products-cart/<%=Sumas[a].nombre%>?query=add" method="POST">
-                            <input type="hidden" name="amount" value="<%=Sumas[a].amount%>">  
-                           
+                        <form action="/products-cart/<%=Sumas[a].idProducto%>?query=add" method="POST">
                             <button type="submit" class="btn1 btn btn-info btn-sm float-right" > <i class="fas fa-plus"></i></button>
-     
+
                         </form>
 
-                                <form action="/products-cart/<%=Sumas[a].nombre%>?query=del" method="POST">
-                                    <input type="hidden" name="amount" value="<%=Sumas[a].amount%>">  
-                                
+                                <form action="/products-cart/<%=Sumas[a].idProducto%>?query=del" method="POST">
                                     <button type="submit" class="btn2 btn btn-danger btn-sm float-right" ><i class="fas fa-minus"></i></button>
-                
+
                                 </form>
 
-                                
-                                <form action="/products-cart/<%=Sumas[a].nombre%>?query=delete" method="POST">
-                                    <input type="hidden" name="amount" value="<%=Sumas[a].amount%>">  
-                                
+
+                                <form action="/products-cart/<%=Sumas[a].idProducto%>?query=delete" method="POST">
                                     <button type="submit" class="btn3 btn btn-danger btn-sm float-right " ><i class="fa fa-trash-o"></i></button>
-                
+
                                 </form>
                     </td>
                 </tr>

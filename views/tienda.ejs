@@ -51,15 +51,8 @@
                                     <!-- Nombre del producto -->
                                     <h4 class="card-title"><%=productos[a].nombre%></h4>
                                     <form action="/products-cart" method="POST">
-                                        <!-- Precio -->
-                                        <input type="hidden" name="nombre" value="<%=productos[a].nombre%>" />
-                                        <input type="hidden" name="image" value="<%=productos[a].image%>" />
-                                        <input type="hidden" name="precio" value="<%=productos[a].precio%>" />
-                                        <input type="hidden" name="_id" value="<%=productos[a]._id%>" />
-
-                                        <% if(loggedIn) { %>
-                                            <input type="hidden" name="UsuarioId" value="<%=IdUsuario%>" />
-                                        <% } %>
+                                        <!-- El servidor lee nombre/precio/imagen de la BD -->
+                                        <input type="hidden" name="idProducto" value="<%=productos[a]._id%>" />
 
                                         <p class="card-text">
                                             Precio: <span class="price">$<%= productos[a].precio.toFixed(2).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') %></span>
